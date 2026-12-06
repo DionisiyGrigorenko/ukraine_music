@@ -50,15 +50,69 @@
       </nav>
 
       <div class="nav-controls">
-        <button class="btn-feedback-pill" onclick="openFeedbackModal()" title="Написати відгук редакції">
-          <span>Відгук</span>
+        <button type="button" class="btn-a11y-pill" id="a11yToggleBtn" onclick="toggleA11yPanel()" aria-expanded="false" aria-controls="a11yPanel" title="Налаштування доступності для людей із порушеннями зору">
+          <span aria-hidden="true">👁</span>
+          <span>Доступність</span>
         </button>
-        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Змінити тему" title="Перемкнути світлу або темну тему">
+        <button type="button" class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Змінити тему" title="Перемкнути світлу або темну тему">
           <span id="themeIcon">Світла</span>
         </button>
       </div>
     </div>
   </header>
+
+  <!-- ACCESSIBILITY PANEL -->
+  <aside id="a11yPanel" class="a11y-panel hidden" role="dialog" aria-label="Налаштування доступності">
+    <div class="a11y-panel-header">
+      <div>
+        <div class="mono-label section-kicker">СПЕЦІАЛЬНІ МОЖЛИВОСТІ</div>
+        <h3 style="font-size: 16px;">Налаштування відображення</h3>
+      </div>
+      <button type="button" class="modal-close" style="position: static;" onclick="closeA11yPanel()" aria-label="Закрити панель доступності">✕</button>
+    </div>
+
+    <div class="a11y-group">
+      <div class="a11y-label">Розмір шрифту:</div>
+      <div class="a11y-btn-row" role="group" aria-label="Розмір тексту">
+        <button type="button" class="a11y-opt-btn active" data-a11y-scale="100" onclick="setA11yFontScale('100')">100%</button>
+        <button type="button" class="a11y-opt-btn" data-a11y-scale="115" onclick="setA11yFontScale('115')">115%</button>
+        <button type="button" class="a11y-opt-btn" data-a11y-scale="130" onclick="setA11yFontScale('130')">130%</button>
+        <button type="button" class="a11y-opt-btn" data-a11y-scale="150" onclick="setA11yFontScale('150')">150%</button>
+      </div>
+    </div>
+
+    <div class="a11y-group">
+      <div class="a11y-label">Контрастність та кольори:</div>
+      <div class="a11y-btn-row" role="group" aria-label="Режим контрастності">
+        <button type="button" class="a11y-opt-btn active" data-a11y-contrast="normal" onclick="setA11yContrast('normal')">Звичайна</button>
+        <button type="button" class="a11y-opt-btn" data-a11y-contrast="high-dark" onclick="setA11yContrast('high-dark')">Високий контраст (темний)</button>
+        <button type="button" class="a11y-opt-btn" data-a11y-contrast="high-light" onclick="setA11yContrast('high-light')">Високий контраст (світлий)</button>
+      </div>
+    </div>
+
+    <div class="a11y-toggles">
+      <label class="a11y-check">
+        <input type="checkbox" id="a11yReadableFont" onchange="toggleA11yOption('readableFont', this.checked)" />
+        <span>Максимально читабельний шрифт без декоративних засічок</span>
+      </label>
+      <label class="a11y-check">
+        <input type="checkbox" id="a11yWideSpacing" onchange="toggleA11yOption('wideSpacing', this.checked)" />
+        <span>Збільшений інтервал між літерами та рядками</span>
+      </label>
+      <label class="a11y-check">
+        <input type="checkbox" id="a11yHighlightLinks" onchange="toggleA11yOption('highlightLinks', this.checked)" />
+        <span>Підкреслювати всі кнопки та посилання</span>
+      </label>
+      <label class="a11y-check">
+        <input type="checkbox" id="a11yReduceMotion" onchange="toggleA11yOption('reduceMotion', this.checked)" />
+        <span>Вимкнути анімації та фонову текстуру</span>
+      </label>
+    </div>
+
+    <button type="button" class="btn btn-secondary btn-full" style="margin-top: 14px;" onclick="resetA11ySettings()">
+      Скинути до стандартних
+    </button>
+  </aside>
 
   <main class="container main-content">
     <!-- EDITORIAL HERO -->
@@ -507,8 +561,14 @@
     </section>
   </main>
 
-  <button id="scrollTopBtn" class="scroll-top-btn hidden" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="На початок сторінки">↑</button>
-  <div id="copyToast" class="copy-toast hidden">Посилання скопійовано</div>
+  <div id="floatingCornerActions" class="floating-corner-actions">
+    <button id="scrollTopBtn" class="scroll-top-btn hidden" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Повернутися на початок сторінки" title="На початок сторінки">↑</button>
+    <button id="floatingFeedbackBtn" class="floating-feedback-btn" onclick="openFeedbackModal()" aria-label="Відкрити форму відгуків про платформу">
+      <span aria-hidden="true">💬</span>
+      <span>Відгуки</span>
+    </button>
+  </div>
+  <div id="copyToast" class="copy-toast hidden" role="status" aria-live="polite">Посилання скопійовано</div>
 
   <footer class="footer">
     <div class="container footer-inner">

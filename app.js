@@ -75,6 +75,97 @@ const BASE_CATEGORY_LABELS = {
   research: 'Аналітика'
 };
 
+
+// ==================== ДОСТУПНІСТЬ (ACCESSIBILITY) ====================
+
+const DEFAULT_A11Y_STATE = {
+  scale: '100',
+  contrast: 'normal',
+  readableFont: false,
+  wideSpacing: false,
+  highlightLinks: false,
+  reduceMotion: false
+};
+
+let a11yState = { ...DEFAULT_A11Y_STATE };
+
+function initA11y() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('ua_music_a11y') || 'null');
+    if (saved) a11yState = { ...DEFAULT_A11Y_STATE, ...saved };
+  } catch (e) {}
+  applyA11ySettings();
+}
+
+function saveA11ySettings() {
+  localStorage.setItem('ua_music_a11y', JSON.stringify(a11yState));
+}
+
+function applyA11ySettings() {
+  const html = document.documentElement;
+  html.setAttribute('data-a11y-scale', a11yState.scale);
+  html.setAttribute('data-a11y-contrast', a11yState.contrast);
+  html.setAttribute('data-a11y-readable', String(Boolean(a11yState.readableFont)));
+  html.setAttribute('data-a11y-spacing', String(Boolean(a11yState.wideSpacing)));
+  html.setAttribute('data-a11y-links', String(Boolean(a11yState.highlightLinks)));
+  html.setAttribute('data-a11y-motion', String(Boolean(a11yState.reduceMotion)));
+
+  document.querySelectorAll('[data-a11y-scale]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.a11yScale === a11yState.scale);
+  });
+  document.querySelectorAll('[data-a11y-contrast]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.a11yContrast === a11yState.contrast);
+  });
+
+  const rf = document.getElementById('a11yReadableFont');
+  const ws = document.getElementById('a11yWideSpacing');
+  const hl = document.getElementById('a11yHighlightLinks');
+  const rm = document.getElementById('a11yReduceMotion');
+  if (rf) rf.checked = Boolean(a11yState.readableFont);
+  if (ws) ws.checked = Boolean(a11yState.wideSpacing);
+  if (hl) hl.checked = Boolean(a11yState.highlightLinks);
+  if (rm) rm.checked = Boolean(a11yState.reduceMotion);
+}
+
+function toggleA11yPanel() {
+  const panel = document.getElementById('a11yPanel');
+  const btn = document.getElementById('a11yToggleBtn');
+  if (!panel) return;
+  const isHidden = panel.classList.toggle('hidden');
+  if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
+}
+
+function closeA11yPanel() {
+  const panel = document.getElementById('a11yPanel');
+  const btn = document.getElementById('a11yToggleBtn');
+  if (panel) panel.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function setA11yFontScale(scale) {
+  a11yState.scale = scale;
+  saveA11ySettings();
+  applyA11ySettings();
+}
+
+function setA11yContrast(contrast) {
+  a11yState.contrast = contrast;
+  saveA11ySettings();
+  applyA11ySettings();
+}
+
+function toggleA11yOption(key, value) {
+  a11yState[key] = Boolean(value);
+  saveA11ySettings();
+  applyA11ySettings();
+}
+
+function resetA11ySettings() {
+  a11yState = { ...DEFAULT_A11Y_STATE };
+  saveA11ySettings();
+  applyA11ySettings();
+}
+
 // ==================== ТЕМА (СВІТЛА / ТЕМНА) ====================
 
 function initTheme() {
@@ -178,6 +269,9 @@ document.addEventListener('keydown', (e) => {
     if (!document.getElementById('feedbackModal')?.classList.contains('hidden')) {
       closeFeedbackModal();
     }
+    if (!document.getElementById('a11yPanel')?.classList.contains('hidden')) {
+      closeA11yPanel();
+    }
   }
 });
 
@@ -217,6 +311,7 @@ function applyRouteFromHash(shouldRestoreScroll = true) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   initTheme();
+  initA11y();
   checkAdminStatus();
   await loadInitialData();
   renderCustomNavigation();
@@ -571,6 +666,10 @@ function switchTab(tab, options = {}) {
   const adminView = document.getElementById('adminView');
 
   hero.classList.toggle('hidden', tab !== 'home');
+  const floatingFbBtn = document.getElementById('floatingFeedbackBtn');
+  if (floatingFbBtn) {
+    floatingFbBtn.classList.toggle('hidden', tab === 'admin');
+  }
   feedView.classList.add('hidden');
   customPageView.classList.add('hidden');
   surveyView.classList.add('hidden');
