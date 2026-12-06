@@ -193,7 +193,7 @@ function applyRouteFromHash(shouldRestoreScroll = true) {
   isRestoringFromUrl = true;
   const route = getRouteFromHash();
 
-  const validStaticTabs = ['home', 'bands', 'platforms', 'survey', 'admin'];
+  const validStaticTabs = ['home', 'bands', 'survey', 'admin'];
   const isCustomPage = pagesData.some(p => p.id === route.tab);
   const targetTab = (validStaticTabs.includes(route.tab) || isCustomPage) ? route.tab : 'home';
 
@@ -538,7 +538,6 @@ function updatePostCategorySelect() {
 
   const baseOptions = `
     <option value="bands">Сцена та гурти</option>
-    <option value="platforms">Стрімінги та алгоритми</option>
     <option value="research">Аналітика ринку</option>
   `;
 
@@ -577,7 +576,7 @@ function switchTab(tab, options = {}) {
   surveyView.classList.add('hidden');
   adminView.classList.add('hidden');
 
-  if (tab === 'home' || tab === 'bands' || tab === 'platforms') {
+  if (tab === 'home' || tab === 'bands') {
     feedView.classList.remove('hidden');
     const titleEl = document.getElementById('feedTitle');
     const subEl = document.getElementById('feedSubtitle');
@@ -588,9 +587,6 @@ function switchTab(tab, options = {}) {
     } else if (tab === 'bands') {
       titleEl.textContent = 'Сцена та гурти';
       subEl.textContent = 'Огляди виконавців, історії прориву та робота з аудиторією';
-    } else if (tab === 'platforms') {
-      titleEl.textContent = 'Стрімінги та алгоритми';
-      subEl.textContent = 'Як працюють рекомендації YouTube, YouTube Music, Spotify та Shorts';
     }
     renderPosts();
   } else if (tab === 'survey') {
