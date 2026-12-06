@@ -49,6 +49,93 @@ function getCategoryLabel(catKey) {
   return customPage ? customPage.menuTitle : 'Матеріал';
 }
 
+let isRestoringFromUrl = false;
+
+function getRouteFromHash() {
+  const rawHash = window.location.hash.replace(/^#/, '').trim();
+  if (!rawHash) return { tab: 'home', postId: null };
+  if (rawHash.startsWith('post=')) {
+    const parts = rawHash.split('&');
+    const postId = decodeURIComponent(parts[0].replace('post=', ''));
+    const tabPart = parts.find(p => p.startsWith('tab='));
+    const tab = tabPart ? decodeURIComponent(tabPart.replace('tab=', '')) : currentTab || 'home';
+    return { tab, postId };
+  }
+  return { tab: decodeURIComponent(rawHash), postId: null };
+}
+
+function updateUrlHash(tab, postId = null) {
+  let newHash = '';
+  if (postId) {
+    newHash = `#post=${encodeURIComponent(postId)}&tab=${encodeURIComponent(tab || 'home')}`;
+  } else if (tab && tab !== 'home') {
+    newHash = `#${encodeURIComponent(tab)}`;
+  }
+
+  if (window.location.hash !== newHash) {
+    if (newHash) {
+      history.replaceState(null, '', newHash);
+    } else {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }
+}
+
+function saveScrollPosition() {
+  const scrollKey = 'ua_music_scroll_' + (window.location.hash || '#home');
+  sessionStorage.setItem(scrollKey, String(window.scrollY));
+}
+
+function restoreScrollPosition() {
+  const scrollKey = 'ua_music_scroll_' + (window.location.hash || '#home');
+  const savedY = sessionStorage.getItem(scrollKey);
+  if (savedY !== null) {
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: parseInt(savedY, 10) || 0, behavior: 'instant' });
+    });
+  }
+}
+
+window.addEventListener('scroll', () => {
+  if (!isRestoringFromUrl) {
+    saveScrollPosition();
+  }
+}, { passive: true });
+
+window.addEventListener('beforeunload', () => {
+  saveScrollPosition();
+});
+
+window.addEventListener('hashchange', () => {
+  applyRouteFromHash(false);
+});
+
+function applyRouteFromHash(shouldRestoreScroll = true) {
+  isRestoringFromUrl = true;
+  const route = getRouteFromHash();
+
+  const validStaticTabs = ['home', 'bands', 'platforms', 'survey', 'admin'];
+  const isCustomPage = pagesData.some(p => p.id === route.tab);
+  const targetTab = (validStaticTabs.includes(route.tab) || isCustomPage) ? route.tab : 'home';
+
+  switchTab(targetTab, { skipHashUpdate: true, preserveScroll: shouldRestoreScroll });
+
+  if (route.postId) {
+    openPostModal(route.postId, { skipHashUpdate: true });
+  } else {
+    document.getElementById('postModal')?.classList.add('hidden');
+  }
+
+  if (shouldRestoreScroll) {
+    setTimeout(() => {
+      restoreScrollPosition();
+      isRestoringFromUrl = false;
+    }, 60);
+  } else {
+    isRestoringFromUrl = false;
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   initTheme();
   checkAdminStatus();
@@ -61,6 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderAdminPostsList();
   renderAdminPagesList();
   renderAdminFeedbacksList();
+  applyRouteFromHash(true);
 });
 
 async function loadInitialData() {
@@ -383,8 +471,13 @@ function updatePostCategorySelect() {
   select.innerHTML = baseOptions + customOptions;
 }
 
-function switchTab(tab) {
+function switchTab(tab, options = {}) {
+  const prevTab = currentTab;
   currentTab = tab;
+
+  if (!options.skipHashUpdate) {
+    updateUrlHash(tab, null);
+  }
 
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tab === tab);
@@ -429,6 +522,10 @@ function switchTab(tab) {
     if (customPage) {
       openCustomPage(customPage);
     }
+  }
+
+  if (!options.preserveScroll && prevTab !== tab) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
@@ -510,9 +607,14 @@ function renderPosts() {
   grid.innerHTML = filtered.map(post => renderPostCardHtml(post)).join('');
 }
 
-function openPostModal(id) {
+function openPostModal(id, options = {}) {
   const post = postsData.find(p => p.id === id);
   if (!post) return;
+
+  if (!options.skipHashUpdate) {
+    saveScrollPosition();
+    updateUrlHash(currentTab, id);
+  }
 
   const ytEmbed = getYoutubeEmbedUrl(post.youtubeUrl);
   const badgeClass = ['bands', 'platforms', 'research'].includes(post.category)
@@ -539,11 +641,16 @@ function openPostModal(id) {
 function closePostModal() {
   document.getElementById('postModal').classList.add('hidden');
   document.getElementById('modalBody').innerHTML = '';
+  updateUrlHash(currentTab, null);
 }
 
 function closeModalOnBackdrop(e, modalId) {
   if (e.target.id === modalId) {
-    document.getElementById(modalId).classList.add('hidden');
+    if (modalId === 'postModal') {
+      closePostModal();
+    } else {
+      document.getElementById(modalId).classList.add('hidden');
+    }
   }
 }
 
