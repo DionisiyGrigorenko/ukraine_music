@@ -1,28 +1,38 @@
 // Налаштування входу адміністратора
 const ADMIN_LOGIN = 'Music Lab';
-// SHA-256 хеш пароля для локальної перевірки
+// SHA-256 хеш пароля Music_Lab2026
 const ADMIN_PASS_HASH = 'fb25e1ca518558d67114621accf6c42d946e8bb16ac20a3f3fa289f810bba125';
 
 let currentTab = 'home';
 let postsData = [];
 let surveyData = [];
+let pagesData = [];
 
-const CATEGORY_LABELS = {
+const BASE_CATEGORY_LABELS = {
   bands: 'Гурти та виконавці',
   platforms: 'Платформи',
   research: 'Аналітика'
 };
 
+function getCategoryLabel(catKey) {
+  if (BASE_CATEGORY_LABELS[catKey]) return BASE_CATEGORY_LABELS[catKey];
+  const customPage = pagesData.find(p => p.id === catKey);
+  return customPage ? customPage.menuTitle : 'Матеріал';
+}
+
 // Ініціалізація при завантаженні сторінки
 document.addEventListener('DOMContentLoaded', async () => {
   checkAdminStatus();
   await loadInitialData();
+  renderCustomNavigation();
+  updatePostCategorySelect();
   renderPosts();
   renderSurveyStats();
   renderAdminPostsList();
+  renderAdminPagesList();
 });
 
-// Завантаження даних із data/posts.json та data/surveys.json
+// Завантаження даних із data/posts.json, data/surveys.json та data/pages.json
 async function loadInitialData() {
   try {
     const postsRes = await fetch('data/posts.json?t=' + Date.now());
@@ -31,6 +41,15 @@ async function loadInitialData() {
     }
   } catch (e) {
     console.warn('Не вдалося завантажити posts.json', e);
+  }
+
+  try {
+    const pagesRes = await fetch('data/pages.json?t=' + Date.now());
+    if (pagesRes.ok) {
+      pagesData = await pagesRes.json();
+    }
+  } catch (e) {
+    console.warn('Файл data/pages.json ще не створений або порожній', e);
   }
 
   try {
@@ -48,6 +67,37 @@ async function loadInitialData() {
   }
 }
 
+// Рендер динамічних кнопок сторінок у верхньому меню
+function renderCustomNavigation() {
+  const container = document.getElementById('customNavLinks');
+  if (!container) return;
+
+  container.innerHTML = pagesData.map(page => `
+    <button class="nav-btn ${currentTab === page.id ? 'active' : ''}" data-tab="${page.id}" onclick="switchTab('${page.id}')">
+      ${escapeHtml(page.menuTitle)}
+    </button>
+  `).join('');
+}
+
+// Оновлення випадаючого списку категорій при створенні поста
+function updatePostCategorySelect() {
+  const select = document.getElementById('postCategory');
+  if (!select) return;
+
+  const baseOptions = `
+    <option value="bands">Гурти та виконавці</option>
+    <option value="platforms">Платформи та алгоритми</option>
+    <option value="research">Аналітика та тренди</option>
+  `;
+
+  const customOptions = pagesData
+    .filter(p => p.allowPosts !== false)
+    .map(p => `<option value="${p.id}">Сторінка: ${escapeHtml(p.menuTitle)}</option>`)
+    .join('');
+
+  select.innerHTML = baseOptions + customOptions;
+}
+
 // Навігація між вкладками
 function switchTab(tab) {
   currentTab = tab;
@@ -58,11 +108,13 @@ function switchTab(tab) {
 
   const hero = document.getElementById('heroBanner');
   const feedView = document.getElementById('feedView');
+  const customPageView = document.getElementById('customPageView');
   const surveyView = document.getElementById('surveyView');
   const adminView = document.getElementById('adminView');
 
   hero.classList.toggle('hidden', tab !== 'home');
   feedView.classList.add('hidden');
+  customPageView.classList.add('hidden');
   surveyView.classList.add('hidden');
   adminView.classList.add('hidden');
 
@@ -88,10 +140,69 @@ function switchTab(tab) {
   } else if (tab === 'admin') {
     adminView.classList.remove('hidden');
     checkAdminStatus();
+  } else {
+    // Перевіряємо, чи це користувацька сторінка з pagesData
+    const customPage = pagesData.find(p => p.id === tab);
+    if (customPage) {
+      openCustomPage(customPage);
+    }
   }
 }
 
-// Рендер карток постів
+// Відображення створеної адміністратором сторінки
+function openCustomPage(page) {
+  const view = document.getElementById('customPageView');
+  view.classList.remove('hidden');
+
+  document.getElementById('customPageBadge').textContent = page.menuTitle;
+  document.getElementById('customPageDate').textContent = page.date || '';
+  document.getElementById('customPageTitle').textContent = page.fullTitle;
+  document.getElementById('customPageSubtitle').textContent = page.subtitle || '';
+  document.getElementById('customPageBody').textContent = page.content;
+
+  const videoBox = document.getElementById('customPageVideo');
+  const ytEmbed = getYoutubeEmbedUrl(page.youtubeUrl);
+  videoBox.innerHTML = ytEmbed
+    ? `<div class="video-embed"><iframe src="${ytEmbed}" allowfullscreen></iframe></div>`
+    : '';
+
+  // Показуємо пости, якщо до сторінки прикріплені публікації
+  const postsBlock = document.getElementById('customPagePostsBlock');
+  const postsGrid = document.getElementById('customPagePostsGrid');
+  const pagePosts = postsData.filter(p => p.category === page.id);
+
+  if (page.allowPosts !== false && pagePosts.length > 0) {
+    postsBlock.classList.remove('hidden');
+    postsGrid.innerHTML = pagePosts.map(post => renderPostCardHtml(post)).join('');
+  } else {
+    postsBlock.classList.add('hidden');
+    postsGrid.innerHTML = '';
+  }
+}
+
+function renderPostCardHtml(post) {
+  const badgeClass = ['bands', 'platforms', 'research'].includes(post.category)
+    ? `cat-${post.category}`
+    : 'cat-platforms';
+
+  return `
+    <article class="post-card" onclick="openPostModal('${post.id}')">
+      <div>
+        <div class="post-meta">
+          <span class="cat-badge ${badgeClass}">${escapeHtml(getCategoryLabel(post.category))}</span>
+          <span class="muted">${post.date}</span>
+        </div>
+        <h3>${escapeHtml(post.title)}</h3>
+        <p>${escapeHtml(post.excerpt)}</p>
+      </div>
+      <div class="post-tags">
+        ${(post.tags || []).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('')}
+      </div>
+    </article>
+  `;
+}
+
+// Рендер карток постів у головній стрічці
 function renderPosts() {
   const grid = document.getElementById('postsGrid');
   const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
@@ -110,21 +221,7 @@ function renderPosts() {
     return;
   }
 
-  grid.innerHTML = filtered.map(post => `
-    <article class="post-card" onclick="openPostModal('${post.id}')">
-      <div>
-        <div class="post-meta">
-          <span class="cat-badge cat-${post.category}">${CATEGORY_LABELS[post.category] || 'Матеріал'}</span>
-          <span class="muted">${post.date}</span>
-        </div>
-        <h3>${escapeHtml(post.title)}</h3>
-        <p>${escapeHtml(post.excerpt)}</p>
-      </div>
-      <div class="post-tags">
-        ${(post.tags || []).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('')}
-      </div>
-    </article>
-  `).join('');
+  grid.innerHTML = filtered.map(post => renderPostCardHtml(post)).join('');
 }
 
 // Відкриття повної статті у модальному вікні
@@ -133,10 +230,13 @@ function openPostModal(id) {
   if (!post) return;
 
   const ytEmbed = getYoutubeEmbedUrl(post.youtubeUrl);
+  const badgeClass = ['bands', 'platforms', 'research'].includes(post.category)
+    ? `cat-${post.category}`
+    : 'cat-platforms';
 
   document.getElementById('modalBody').innerHTML = `
     <div class="post-meta" style="margin-right: 36px;">
-      <span class="cat-badge cat-${post.category}">${CATEGORY_LABELS[post.category] || 'Матеріал'}</span>
+      <span class="cat-badge ${badgeClass}">${escapeHtml(getCategoryLabel(post.category))}</span>
       <span class="muted">${post.date}</span>
     </div>
     <h2 style="font-size: 24px; margin-bottom: 12px;">${escapeHtml(post.title)}</h2>
@@ -337,10 +437,30 @@ function checkAdminStatus() {
     dashboard.classList.remove('hidden');
     document.getElementById('connectedRepoLabel').textContent = `${auth.owner}/${auth.repo} (${auth.branch})`;
     renderAdminPostsList();
+    renderAdminPagesList();
   } else {
     dot.classList.remove('online');
     loginCard.classList.remove('hidden');
     dashboard.classList.add('hidden');
+  }
+}
+
+function switchAdminSubTab(subTab) {
+  const postsPanel = document.getElementById('adminPostsPanel');
+  const pagesPanel = document.getElementById('adminPagesPanel');
+  const postsBtn = document.getElementById('subTabPostsBtn');
+  const pagesBtn = document.getElementById('subTabPagesBtn');
+
+  if (subTab === 'posts') {
+    postsPanel.classList.remove('hidden');
+    pagesPanel.classList.add('hidden');
+    postsBtn.className = 'btn btn-primary';
+    pagesBtn.className = 'btn btn-secondary';
+  } else {
+    postsPanel.classList.add('hidden');
+    pagesPanel.classList.remove('hidden');
+    postsBtn.className = 'btn btn-secondary';
+    pagesBtn.className = 'btn btn-primary';
   }
 }
 
@@ -360,7 +480,6 @@ async function handleAdminLogin(e) {
     return;
   }
 
-  // Пароль вірний! Пробуємо завантажити зашифрований токен із data/auth.json
   try {
     const authRes = await fetch('data/auth.json?t=' + Date.now());
     if (authRes.ok) {
@@ -376,7 +495,6 @@ async function handleAdminLogin(e) {
     console.warn('Не вдалося розшифрувати data/auth.json:', err);
   }
 
-  // Якщо data/auth.json ще не створено (перший вхід), відкриваємо форму прив'язки токена
   sessionStorage.setItem('temp_admin_pass', password);
   setupBox.classList.remove('hidden');
   errEl.className = 'alert alert-success';
@@ -481,7 +599,8 @@ async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage
   return await putRes.json();
 }
 
-// Публікація нового поста
+// ================= КЕРУВАННЯ ПОСТАМИ =================
+
 async function publishPostToGithub(e) {
   e.preventDefault();
   const auth = getGithubAuth();
@@ -536,7 +655,6 @@ async function publishPostToGithub(e) {
   }
 }
 
-// Видалення поста
 async function deletePostFromGithub(postId) {
   if (!confirm('Видалити цю публікацію з репозиторію?')) return;
   const auth = getGithubAuth();
@@ -572,18 +690,123 @@ function renderAdminPostsList() {
     <div class="admin-post-item">
       <div>
         <div class="admin-post-item-title">${escapeHtml(p.title)}</div>
-        <div class="muted small">${CATEGORY_LABELS[p.category] || p.category} • ${p.date}</div>
+        <div class="muted small">${escapeHtml(getCategoryLabel(p.category))} • ${p.date}</div>
       </div>
       <button class="btn btn-danger" onclick="deletePostFromGithub('${p.id}')">Видалити</button>
     </div>
   `).join('');
 }
 
+// ================= КЕРУВАННЯ СТОРІНКАМИ (ВКЛАДКАМИ МЕНЮ) =================
+
+async function createPageToGithub(e) {
+  e.preventDefault();
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const btn = document.getElementById('createPageBtn');
+  const statusEl = document.getElementById('pageStatus');
+
+  btn.disabled = true;
+  btn.textContent = 'Створюємо сторінку та коміт у GitHub...';
+  statusEl.classList.add('hidden');
+
+  const newPage = {
+    id: 'page_' + Date.now(),
+    menuTitle: document.getElementById('pageMenuTitle').value.trim(),
+    fullTitle: document.getElementById('pageFullTitle').value.trim(),
+    subtitle: document.getElementById('pageSubtitle').value.trim(),
+    youtubeUrl: document.getElementById('pageYoutube').value.trim(),
+    content: document.getElementById('pageContent').value.trim(),
+    allowPosts: document.getElementById('pageAllowPosts').checked,
+    date: new Date().toISOString().split('T')[0]
+  };
+
+  const updatedPages = [...pagesData, newPage];
+
+  try {
+    await updateGithubJsonFile(
+      auth,
+      'data/pages.json',
+      updatedPages,
+      `Створено нову сторінку сайту: ${newPage.menuTitle}`
+    );
+
+    pagesData = updatedPages;
+    document.getElementById('newPageForm').reset();
+    document.getElementById('pageAllowPosts').checked = true;
+
+    renderCustomNavigation();
+    updatePostCategorySelect();
+    renderAdminPagesList();
+
+    statusEl.className = 'alert alert-success';
+    statusEl.textContent = `Сторінку «${newPage.menuTitle}» створено! Кнопка вже з'явилася у верхньому меню та збережена в data/pages.json.`;
+    statusEl.classList.remove('hidden');
+  } catch (err) {
+    statusEl.className = 'alert alert-error';
+    statusEl.textContent = 'Помилка створення сторінки: ' + err.message;
+    statusEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Створити сторінку та зберегти в GitHub';
+  }
+}
+
+async function deletePageFromGithub(pageId) {
+  if (!confirm('Видалити цю сторінку з меню та репозиторію?')) return;
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const updatedPages = pagesData.filter(p => p.id !== pageId);
+
+  try {
+    await updateGithubJsonFile(
+      auth,
+      'data/pages.json',
+      updatedPages,
+      `Видалено сторінку сайту (${pageId})`
+    );
+    pagesData = updatedPages;
+    renderCustomNavigation();
+    updatePostCategorySelect();
+    renderAdminPagesList();
+  } catch (err) {
+    alert('Помилка видалення сторінки: ' + err.message);
+  }
+}
+
+function renderAdminPagesList() {
+  const listEl = document.getElementById('adminPagesList');
+  if (!listEl) return;
+
+  if (pagesData.length === 0) {
+    listEl.innerHTML = '<p class="muted small">Користувацьких сторінок ще немає. Створіть першу зліва!</p>';
+    return;
+  }
+
+  listEl.innerHTML = pagesData.map(p => `
+    <div class="admin-post-item">
+      <div>
+        <div class="admin-post-item-title">${escapeHtml(p.menuTitle)}</div>
+        <div class="muted small">${escapeHtml(p.fullTitle)} • ${p.date}</div>
+      </div>
+      <div style="display: flex; gap: 6px;">
+        <button class="btn btn-secondary" onclick="switchTab('${p.id}')">Відкрити</button>
+        <button class="btn btn-danger" onclick="deletePageFromGithub('${p.id}')">Видалити</button>
+      </div>
+    </div>
+  `).join('');
+}
+
 async function syncFromGithub() {
   await loadInitialData();
+  renderCustomNavigation();
+  updatePostCategorySelect();
   renderPosts();
   renderSurveyStats();
   renderAdminPostsList();
+  renderAdminPagesList();
   alert('Дані синхронізовано з репозиторієм!');
 }
 

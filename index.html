@@ -24,6 +24,7 @@
         <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">Усі матеріали</button>
         <button class="nav-btn" data-tab="bands" onclick="switchTab('bands')">Гурти та артисти</button>
         <button class="nav-btn" data-tab="platforms" onclick="switchTab('platforms')">Платформи</button>
+        <span id="customNavLinks" style="display: contents;"></span>
         <button class="nav-btn" data-tab="survey" onclick="switchTab('survey')">Анкетування</button>
         <button class="nav-btn admin-trigger" data-tab="admin" onclick="switchTab('admin')">
           <span id="adminStatusDot" class="status-dot"></span> Адмін
@@ -73,6 +74,31 @@
       </div>
 
       <div id="postsGrid" class="posts-grid"></div>
+    </section>
+
+    <!-- CUSTOM PAGE VIEW (Dynamic pages from data/pages.json) -->
+    <section id="customPageView" class="view-section hidden">
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="post-meta">
+          <span class="pill" style="margin-bottom: 0;" id="customPageBadge">Розділ дослідження</span>
+          <span class="muted" id="customPageDate"></span>
+        </div>
+        <h1 id="customPageTitle" style="font-size: 28px; margin-top: 10px; margin-bottom: 8px;"></h1>
+        <p id="customPageSubtitle" class="muted" style="font-size: 16px; margin-bottom: 18px;"></p>
+        <div id="customPageVideo"></div>
+        <div id="customPageBody" class="article-body" style="line-height: 1.75;"></div>
+      </div>
+
+      <!-- Optional attached posts feed if page allows posts -->
+      <div id="customPagePostsBlock" class="hidden">
+        <div class="section-header" style="margin-top: 28px;">
+          <div>
+            <h3 style="font-size: 20px;">Публікації у цьому розділі</h3>
+            <p class="muted small">Окремі матеріали та кейси, прикріплені до цієї сторінки</p>
+          </div>
+        </div>
+        <div id="customPagePostsGrid" class="posts-grid"></div>
+      </div>
     </section>
 
     <!-- SINGLE POST MODAL / VIEW -->
@@ -171,7 +197,7 @@
         <span class="pill">Авторизація адміністратора</span>
         <h2>Вхід у панель керування</h2>
         <p class="muted" style="margin-bottom: 18px;">
-          Введіть логін та пароль адміністратора проєкту <b>UA Music Lab</b>, щоб додавати або редагувати статті.
+          Введіть логін та пароль адміністратора проєкту <b>UA Music Lab</b>, щоб створювати сторінки, публікації або керувати опитуванням.
         </p>
 
         <form onsubmit="handleAdminLogin(event)">
@@ -192,7 +218,7 @@
         <div id="tokenSetupBox" class="help-box hidden" style="margin-top: 20px; border-color: #3b82f6;">
           <strong style="color: #60a5fa;">Первинне підключення GitHub (один раз для всіх пристроїв):</strong>
           <p class="small" style="margin-top: 6px; margin-bottom: 12px;">
-            Вставте ваш GitHub Token нижче — система зашифрує його вашим паролем <code>Music_Lab2026</code> і автоматично збереже ключ у файлі <code>data/auth.json</code> вашого репозиторію. Після цього ви зможете входити з будь-якого комп'ютера чи телефона лише за логіном і паролем!
+            Вставте ваш GitHub Token нижче — система зашифрує його вашим паролем і автоматично збереже ключ у файлі <code>data/auth.json</code> вашого репозиторію.
           </p>
           <form onsubmit="setupEncryptedToken(event)">
             <div class="form-group">
@@ -229,15 +255,21 @@
           </div>
         </div>
 
-        <div class="admin-grid">
-          <!-- Create Post Form -->
+        <!-- Admin Mode Switcher -->
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+          <button id="subTabPostsBtn" class="btn btn-primary" onclick="switchAdminSubTab('posts')">Публікації у блозі</button>
+          <button id="subTabPagesBtn" class="btn btn-secondary" onclick="switchAdminSubTab('pages')">Сторінки та меню сайту</button>
+        </div>
+
+        <!-- SUBTAB 1: POSTS -->
+        <div id="adminPostsPanel" class="admin-grid">
           <div class="card">
             <h3>Додати нову публікацію в блоґ</h3>
             <p class="muted small">Після натискання кнопки пост автоматично зробить коміт у файл <code>data/posts.json</code> у вашому GitHub.</p>
 
             <form id="newPostForm" onsubmit="publishPostToGithub(event)">
               <div class="form-group">
-                <label>Категорія матеріалу:</label>
+                <label>Розділ / категорія матеріалу:</label>
                 <select id="postCategory" required>
                   <option value="bands">Гурти та виконавці</option>
                   <option value="platforms">Платформи та алгоритми</option>
@@ -277,11 +309,63 @@
             <div id="publishStatus" class="alert hidden" style="margin-top: 12px;"></div>
           </div>
 
-          <!-- Manage Existing Posts -->
           <div class="card">
             <h3>Керування публікаціями</h3>
             <p class="muted small">Ви можете видалити застарілі пости — зміни також збережуться комітом у репозиторій.</p>
             <div id="adminPostsList" class="admin-posts-list"></div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 2: CUSTOM PAGES -->
+        <div id="adminPagesPanel" class="admin-grid hidden">
+          <div class="card">
+            <h3>Створити нову сторінку (вкладку меню)</h3>
+            <p class="muted small">Нова сторінка автоматично з'явиться у верхньому меню сайту та збережеться у файл <code>data/pages.json</code> у GitHub.</p>
+
+            <form id="newPageForm" onsubmit="createPageToGithub(event)">
+              <div class="form-group">
+                <label>Назва кнопки у верхньому меню (коротко):</label>
+                <input type="text" id="pageMenuTitle" placeholder="Наприклад: Чарти 2022–2026 або Методика" required />
+              </div>
+
+              <div class="form-group">
+                <label>Повний заголовок сторінки:</label>
+                <input type="text" id="pageFullTitle" placeholder="Наприклад: Динаміка українських чартів YouTube у 2022–2026 роках" required />
+              </div>
+
+              <div class="form-group">
+                <label>Підзаголовок / короткий опис сторінки:</label>
+                <input type="text" id="pageSubtitle" placeholder="Аналіз мовного співвідношення та змін музичних уподобань" />
+              </div>
+
+              <div class="form-group">
+                <label>Посилання на YouTube відео для цієї сторінки (необов'язково):</label>
+                <input type="url" id="pageYoutube" placeholder="https://www.youtube.com/watch?v=..." />
+              </div>
+
+              <div class="form-group">
+                <label>Основний вміст сторінки (підтримує абзаци):</label>
+                <textarea id="pageContent" rows="9" placeholder="Введіть текст розділу, аналітику, табличні висновки або опис дослідження..." required></textarea>
+              </div>
+
+              <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="pageAllowPosts" checked style="width: auto;" />
+                  Дозволити прикріплювати окремі пости-картки до цієї сторінки
+                </label>
+              </div>
+
+              <button type="submit" id="createPageBtn" class="btn btn-primary btn-full">
+                Створити сторінку та зберегти в GitHub
+              </button>
+            </form>
+            <div id="pageStatus" class="alert hidden" style="margin-top: 12px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>Створені сторінки сайту</h3>
+            <p class="muted small">Ці сторінки відображаються у навігаційному меню для всіх відвідувачів.</p>
+            <div id="adminPagesList" class="admin-posts-list"></div>
           </div>
         </div>
       </div>
