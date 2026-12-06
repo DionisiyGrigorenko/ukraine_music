@@ -8,6 +8,12 @@ let postsData = [];
 let surveyData = [];
 let pagesData = [];
 
+// Тимчасовий стан вибраних файлів зображень (base64 без префікса)
+const pendingImageFiles = {
+  post: null, // { base64, ext, previewUrl }
+  page: null
+};
+
 const BASE_CATEGORY_LABELS = {
   bands: 'Гурти та виконавці',
   platforms: 'Платформи',
@@ -67,7 +73,122 @@ async function loadInitialData() {
   }
 }
 
-// Рендер динамічних кнопок сторінок у верхньому меню
+// ================= РОБОТА ІЗ ЗОБРАЖЕННЯМИ (URL АБО ФАЙЛ) =================
+
+function handleImageUrlPreview(target) {
+  const urlInput = document.getElementById(target === 'post' ? 'postImageUrl' : 'pageImageUrl');
+  const fileInput = document.getElementById(target === 'post' ? 'postImageFile' : 'pageImageFile');
+  const previewBox = document.getElementById(target === 'post' ? 'postImagePreviewBox' : 'pageImagePreviewBox');
+  const previewImg = document.getElementById(target === 'post' ? 'postImagePreviewImg' : 'pageImagePreviewImg');
+
+  const url = urlInput.value.trim();
+  if (url) {
+    pendingImageFiles[target] = null;
+    if (fileInput) fileInput.value = '';
+    previewImg.src = url;
+    previewBox.classList.remove('hidden');
+  } else if (!pendingImageFiles[target]) {
+    previewBox.classList.add('hidden');
+  }
+}
+
+async function handleImageFileSelect(event, target) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const urlInput = document.getElementById(target === 'post' ? 'postImageUrl' : 'pageImageUrl');
+  const previewBox = document.getElementById(target === 'post' ? 'postImagePreviewBox' : 'pageImagePreviewBox');
+  const previewImg = document.getElementById(target === 'post' ? 'postImagePreviewImg' : 'pageImagePreviewImg');
+
+  try {
+    // Оптимізуємо розмір зображення у браузері (макс. ширина 1400px), щоб швидко вантажилось
+    const compressedDataUrl = await compressImageFile(file, 1400, 0.85);
+    const base64Clean = compressedDataUrl.split(',')[1];
+
+    pendingImageFiles[target] = {
+      base64: base64Clean,
+      ext: 'jpg',
+      previewUrl: compressedDataUrl
+    };
+
+    if (urlInput) urlInput.value = '';
+    previewImg.src = compressedDataUrl;
+    previewBox.classList.remove('hidden');
+  } catch (err) {
+    alert('Не вдалося обробити зображення: ' + err.message);
+  }
+}
+
+function clearSelectedImage(target) {
+  pendingImageFiles[target] = null;
+  const urlInput = document.getElementById(target === 'post' ? 'postImageUrl' : 'pageImageUrl');
+  const fileInput = document.getElementById(target === 'post' ? 'postImageFile' : 'pageImageFile');
+  const previewBox = document.getElementById(target === 'post' ? 'postImagePreviewBox' : 'pageImagePreviewBox');
+  const previewImg = document.getElementById(target === 'post' ? 'postImagePreviewImg' : 'pageImagePreviewImg');
+
+  if (urlInput) urlInput.value = '';
+  if (fileInput) fileInput.value = '';
+  if (previewImg) previewImg.src = '';
+  if (previewBox) previewBox.classList.add('hidden');
+}
+
+function compressImageFile(file, maxWidth = 1400, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Помилка читання файлу зображення'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Помилка завантаження файлу'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Завантаження бінарного зображення (base64) у папку images/ репозиторію GitHub
+async function uploadImageToGithub(auth, fileObj, prefixName) {
+  const fileName = `images/${prefixName}_${Date.now()}.${fileObj.ext}`;
+  const apiUrl = `https://api.github.com/repos/${auth.owner}/${auth.repo}/contents/${fileName}`;
+
+  const putRes = await fetch(apiUrl, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${auth.token}`,
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      message: `Завантажено зображення: ${fileName}`,
+      content: fileObj.base64,
+      branch: auth.branch
+    })
+  });
+
+  if (!putRes.ok) {
+    const errData = await putRes.json();
+    throw new Error(errData.message || 'Не вдалося завантажити зображення у GitHub');
+  }
+
+  // Повертаємо відносний шлях для GitHub Pages
+  return fileName;
+}
+
+// ================= НАВІГАЦІЯ ТА РЕНДЕР =================
+
 function renderCustomNavigation() {
   const container = document.getElementById('customNavLinks');
   if (!container) return;
@@ -79,7 +200,6 @@ function renderCustomNavigation() {
   `).join('');
 }
 
-// Оновлення випадаючого списку категорій при створенні поста
 function updatePostCategorySelect() {
   const select = document.getElementById('postCategory');
   if (!select) return;
@@ -98,7 +218,6 @@ function updatePostCategorySelect() {
   select.innerHTML = baseOptions + customOptions;
 }
 
-// Навігація між вкладками
 function switchTab(tab) {
   currentTab = tab;
 
@@ -141,7 +260,6 @@ function switchTab(tab) {
     adminView.classList.remove('hidden');
     checkAdminStatus();
   } else {
-    // Перевіряємо, чи це користувацька сторінка з pagesData
     const customPage = pagesData.find(p => p.id === tab);
     if (customPage) {
       openCustomPage(customPage);
@@ -149,7 +267,6 @@ function switchTab(tab) {
   }
 }
 
-// Відображення створеної адміністратором сторінки
 function openCustomPage(page) {
   const view = document.getElementById('customPageView');
   view.classList.remove('hidden');
@@ -160,13 +277,17 @@ function openCustomPage(page) {
   document.getElementById('customPageSubtitle').textContent = page.subtitle || '';
   document.getElementById('customPageBody').textContent = page.content;
 
+  const imgBox = document.getElementById('customPageImageBox');
+  imgBox.innerHTML = page.imageUrl
+    ? `<img src="${escapeHtml(page.imageUrl)}" alt="${escapeHtml(page.fullTitle)}" class="article-cover-full" />`
+    : '';
+
   const videoBox = document.getElementById('customPageVideo');
   const ytEmbed = getYoutubeEmbedUrl(page.youtubeUrl);
   videoBox.innerHTML = ytEmbed
     ? `<div class="video-embed"><iframe src="${ytEmbed}" allowfullscreen></iframe></div>`
     : '';
 
-  // Показуємо пости, якщо до сторінки прикріплені публікації
   const postsBlock = document.getElementById('customPagePostsBlock');
   const postsGrid = document.getElementById('customPagePostsGrid');
   const pagePosts = postsData.filter(p => p.category === page.id);
@@ -188,6 +309,7 @@ function renderPostCardHtml(post) {
   return `
     <article class="post-card" onclick="openPostModal('${post.id}')">
       <div>
+        ${post.imageUrl ? `<img src="${escapeHtml(post.imageUrl)}" alt="${escapeHtml(post.title)}" class="post-cover-thumb" loading="lazy" />` : ''}
         <div class="post-meta">
           <span class="cat-badge ${badgeClass}">${escapeHtml(getCategoryLabel(post.category))}</span>
           <span class="muted">${post.date}</span>
@@ -202,7 +324,6 @@ function renderPostCardHtml(post) {
   `;
 }
 
-// Рендер карток постів у головній стрічці
 function renderPosts() {
   const grid = document.getElementById('postsGrid');
   const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
@@ -224,7 +345,6 @@ function renderPosts() {
   grid.innerHTML = filtered.map(post => renderPostCardHtml(post)).join('');
 }
 
-// Відкриття повної статті у модальному вікні
 function openPostModal(id) {
   const post = postsData.find(p => p.id === id);
   if (!post) return;
@@ -243,6 +363,7 @@ function openPostModal(id) {
     <div class="post-tags" style="margin-bottom: 16px;">
       ${(post.tags || []).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('')}
     </div>
+    ${post.imageUrl ? `<img src="${escapeHtml(post.imageUrl)}" alt="${escapeHtml(post.title)}" class="article-cover-full" />` : ''}
     ${ytEmbed ? `<div class="video-embed"><iframe src="${ytEmbed}" allowfullscreen></iframe></div>` : ''}
     <div class="article-body">${escapeHtml(post.content)}</div>
   `;
@@ -610,26 +731,36 @@ async function publishPostToGithub(e) {
   const statusEl = document.getElementById('publishStatus');
 
   btn.disabled = true;
-  btn.textContent = 'Зберігаємо коміт у GitHub...';
   statusEl.classList.add('hidden');
 
-  const newPost = {
-    id: 'post_' + Date.now(),
-    category: document.getElementById('postCategory').value,
-    title: document.getElementById('postTitle').value.trim(),
-    excerpt: document.getElementById('postExcerpt').value.trim(),
-    youtubeUrl: document.getElementById('postYoutube').value.trim(),
-    tags: document.getElementById('postTags').value
-      .split(',')
-      .map(t => t.trim())
-      .filter(Boolean),
-    content: document.getElementById('postContent').value.trim(),
-    date: new Date().toISOString().split('T')[0]
-  };
-
-  const updatedPosts = [newPost, ...postsData];
-
   try {
+    let finalImageUrl = document.getElementById('postImageUrl').value.trim();
+
+    // Якщо вибрано файл з пристрою — завантажуємо його у папку images/ в GitHub
+    if (pendingImageFiles.post) {
+      btn.textContent = 'Завантажуємо зображення у GitHub...';
+      finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.post, 'post');
+    }
+
+    btn.textContent = 'Зберігаємо статтю в репозиторій...';
+
+    const newPost = {
+      id: 'post_' + Date.now(),
+      category: document.getElementById('postCategory').value,
+      title: document.getElementById('postTitle').value.trim(),
+      imageUrl: finalImageUrl,
+      excerpt: document.getElementById('postExcerpt').value.trim(),
+      youtubeUrl: document.getElementById('postYoutube').value.trim(),
+      tags: document.getElementById('postTags').value
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean),
+      content: document.getElementById('postContent').value.trim(),
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    const updatedPosts = [newPost, ...postsData];
+
     await updateGithubJsonFile(
       auth,
       'data/posts.json',
@@ -639,11 +770,12 @@ async function publishPostToGithub(e) {
 
     postsData = updatedPosts;
     document.getElementById('newPostForm').reset();
+    clearSelectedImage('post');
     renderPosts();
     renderAdminPostsList();
 
     statusEl.className = 'alert alert-success';
-    statusEl.textContent = 'Готово! Статтю збережено в GitHub. Через ~30 секунд GitHub Pages оновить сайт для всіх читачів.';
+    statusEl.textContent = 'Готово! Статтю та зображення збережено в GitHub. Через ~30 секунд сайт оновиться для всіх читачів.';
     statusEl.classList.remove('hidden');
   } catch (err) {
     statusEl.className = 'alert alert-error';
@@ -690,7 +822,7 @@ function renderAdminPostsList() {
     <div class="admin-post-item">
       <div>
         <div class="admin-post-item-title">${escapeHtml(p.title)}</div>
-        <div class="muted small">${escapeHtml(getCategoryLabel(p.category))} • ${p.date}</div>
+        <div class="muted small">${escapeHtml(getCategoryLabel(p.category))} • ${p.date} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
       </div>
       <button class="btn btn-danger" onclick="deletePostFromGithub('${p.id}')">Видалити</button>
     </div>
@@ -708,23 +840,32 @@ async function createPageToGithub(e) {
   const statusEl = document.getElementById('pageStatus');
 
   btn.disabled = true;
-  btn.textContent = 'Створюємо сторінку та коміт у GitHub...';
   statusEl.classList.add('hidden');
 
-  const newPage = {
-    id: 'page_' + Date.now(),
-    menuTitle: document.getElementById('pageMenuTitle').value.trim(),
-    fullTitle: document.getElementById('pageFullTitle').value.trim(),
-    subtitle: document.getElementById('pageSubtitle').value.trim(),
-    youtubeUrl: document.getElementById('pageYoutube').value.trim(),
-    content: document.getElementById('pageContent').value.trim(),
-    allowPosts: document.getElementById('pageAllowPosts').checked,
-    date: new Date().toISOString().split('T')[0]
-  };
-
-  const updatedPages = [...pagesData, newPage];
-
   try {
+    let finalImageUrl = document.getElementById('pageImageUrl').value.trim();
+
+    if (pendingImageFiles.page) {
+      btn.textContent = 'Завантажуємо зображення сторінки у GitHub...';
+      finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.page, 'page');
+    }
+
+    btn.textContent = 'Створюємо сторінку та коміт у GitHub...';
+
+    const newPage = {
+      id: 'page_' + Date.now(),
+      menuTitle: document.getElementById('pageMenuTitle').value.trim(),
+      fullTitle: document.getElementById('pageFullTitle').value.trim(),
+      subtitle: document.getElementById('pageSubtitle').value.trim(),
+      imageUrl: finalImageUrl,
+      youtubeUrl: document.getElementById('pageYoutube').value.trim(),
+      content: document.getElementById('pageContent').value.trim(),
+      allowPosts: document.getElementById('pageAllowPosts').checked,
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    const updatedPages = [...pagesData, newPage];
+
     await updateGithubJsonFile(
       auth,
       'data/pages.json',
@@ -735,6 +876,7 @@ async function createPageToGithub(e) {
     pagesData = updatedPages;
     document.getElementById('newPageForm').reset();
     document.getElementById('pageAllowPosts').checked = true;
+    clearSelectedImage('page');
 
     renderCustomNavigation();
     updatePostCategorySelect();
@@ -789,7 +931,7 @@ function renderAdminPagesList() {
     <div class="admin-post-item">
       <div>
         <div class="admin-post-item-title">${escapeHtml(p.menuTitle)}</div>
-        <div class="muted small">${escapeHtml(p.fullTitle)} • ${p.date}</div>
+        <div class="muted small">${escapeHtml(p.fullTitle)} • ${p.date} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
       </div>
       <div style="display: flex; gap: 6px;">
         <button class="btn btn-secondary" onclick="switchTab('${p.id}')">Відкрити</button>

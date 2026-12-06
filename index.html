@@ -8,6 +8,50 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .post-cover-thumb {
+      width: 100%;
+      height: 185px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: block;
+    }
+    .article-cover-full {
+      width: 100%;
+      max-height: 440px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: block;
+    }
+    .image-input-box {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 6px;
+    }
+    .image-preview-wrap {
+      margin-top: 10px;
+      position: relative;
+      display: inline-block;
+    }
+    .image-preview-wrap img {
+      max-height: 150px;
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: block;
+    }
+    .clear-img-btn {
+      margin-top: 6px;
+      font-size: 12px;
+      padding: 4px 10px;
+    }
+  </style>
 </head>
 <body>
   <header class="navbar">
@@ -85,6 +129,7 @@
         </div>
         <h1 id="customPageTitle" style="font-size: 28px; margin-top: 10px; margin-bottom: 8px;"></h1>
         <p id="customPageSubtitle" class="muted" style="font-size: 16px; margin-bottom: 18px;"></p>
+        <div id="customPageImageBox"></div>
         <div id="customPageVideo"></div>
         <div id="customPageBody" class="article-body" style="line-height: 1.75;"></div>
       </div>
@@ -214,7 +259,7 @@
 
         <div id="loginErrorMsg" class="alert alert-error hidden"></div>
 
-        <!-- Token Setup Modal/Block (shown if encrypted token is not yet saved in repo) -->
+        <!-- Token Setup Modal/Block -->
         <div id="tokenSetupBox" class="help-box hidden" style="margin-top: 20px; border-color: #3b82f6;">
           <strong style="color: #60a5fa;">Первинне підключення GitHub (один раз для всіх пристроїв):</strong>
           <p class="small" style="margin-top: 6px; margin-bottom: 12px;">
@@ -265,7 +310,7 @@
         <div id="adminPostsPanel" class="admin-grid">
           <div class="card">
             <h3>Додати нову публікацію в блоґ</h3>
-            <p class="muted small">Після натискання кнопки пост автоматично зробить коміт у файл <code>data/posts.json</code> у вашому GitHub.</p>
+            <p class="muted small">Зображення файлом автоматично стискається та завантажується у папку <code>images/</code> вашого GitHub.</p>
 
             <form id="newPostForm" onsubmit="publishPostToGithub(event)">
               <div class="form-group">
@@ -280,6 +325,19 @@
               <div class="form-group">
                 <label>Заголовок статті:</label>
                 <input type="text" id="postTitle" placeholder="Наприклад: Феномен гуртів нової хвилі: SadSvit та Schmalgauzen" required />
+              </div>
+
+              <div class="form-group">
+                <label>Зображення / обкладинка посту (необов'язково):</label>
+                <div class="image-input-box">
+                  <input type="url" id="postImageUrl" placeholder="Вставте посилання на зображення (https://...)" oninput="handleImageUrlPreview('post')" />
+                  <div class="muted small" style="margin: 8px 0; text-align: center;">— або оберіть файл із пристрою (JPG, PNG, WebP) —</div>
+                  <input type="file" id="postImageFile" accept="image/*" onchange="handleImageFileSelect(event, 'post')" />
+                  <div id="postImagePreviewBox" class="image-preview-wrap hidden">
+                    <img id="postImagePreviewImg" src="" alt="Попередній перегляд" />
+                    <button type="button" class="btn btn-danger clear-img-btn" onclick="clearSelectedImage('post')">Прибрати зображення</button>
+                  </div>
+                </div>
               </div>
 
               <div class="form-group">
@@ -320,7 +378,7 @@
         <div id="adminPagesPanel" class="admin-grid hidden">
           <div class="card">
             <h3>Створити нову сторінку (вкладку меню)</h3>
-            <p class="muted small">Нова сторінка автоматично з'явиться у верхньому меню сайту та збережеться у файл <code>data/pages.json</code> у GitHub.</p>
+            <p class="muted small">Нова сторінка автоматично з'явиться у верхньому меню сайту та збережеться у <code>data/pages.json</code>.</p>
 
             <form id="newPageForm" onsubmit="createPageToGithub(event)">
               <div class="form-group">
@@ -336,6 +394,19 @@
               <div class="form-group">
                 <label>Підзаголовок / короткий опис сторінки:</label>
                 <input type="text" id="pageSubtitle" placeholder="Аналіз мовного співвідношення та змін музичних уподобань" />
+              </div>
+
+              <div class="form-group">
+                <label>Банер / графік для сторінки (необов'язково):</label>
+                <div class="image-input-box">
+                  <input type="url" id="pageImageUrl" placeholder="Вставте посилання на зображення або графік (https://...)" oninput="handleImageUrlPreview('page')" />
+                  <div class="muted small" style="margin: 8px 0; text-align: center;">— або завантажте файл із пристрою (JPG, PNG, WebP) —</div>
+                  <input type="file" id="pageImageFile" accept="image/*" onchange="handleImageFileSelect(event, 'page')" />
+                  <div id="pageImagePreviewBox" class="image-preview-wrap hidden">
+                    <img id="pageImagePreviewImg" src="" alt="Попередній перегляд" />
+                    <button type="button" class="btn btn-danger clear-img-btn" onclick="clearSelectedImage('page')">Прибрати зображення</button>
+                  </div>
+                </div>
               </div>
 
               <div class="form-group">
