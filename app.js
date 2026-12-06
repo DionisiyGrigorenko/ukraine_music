@@ -569,7 +569,7 @@ function renderPostCardHtml(post) {
     : 'cat-platforms';
 
   return `
-    <article class="post-card" onclick="openPostModal('${post.id}')">
+    <article class="post-card" data-post-id="${escapeHtml(String(post.id))}" onclick="openPostModal(this.dataset.postId)">
       <div>
         ${post.imageUrl ? `<img src="${escapeHtml(post.imageUrl)}" alt="${escapeHtml(post.title)}" class="post-cover-thumb" loading="lazy" />` : ''}
         <div class="post-meta">
@@ -608,7 +608,7 @@ function renderPosts() {
 }
 
 function openPostModal(id, options = {}) {
-  const post = postsData.find(p => p.id === id);
+  const post = postsData.find(p => String(p.id) === String(id));
   if (!post) return;
 
   if (!options.skipHashUpdate) {
@@ -950,7 +950,8 @@ async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage
   const apiUrl = `https://api.github.com/repos/${auth.owner}/${auth.repo}/contents/${filePath}`;
 
   let sha = null;
-  const getRes = await fetch(`${apiUrl}?ref=${auth.branch}`, {
+  const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(auth.branch)}&_=${Date.now()}`, {
+    cache: 'no-store',
     headers: {
       'Authorization': `Bearer ${auth.token}`,
       'Accept': 'application/vnd.github+json'
@@ -1060,18 +1061,28 @@ async function publishPostToGithub(e) {
 }
 
 async function deletePostFromGithub(postId) {
+  if (!postId) return;
   if (!confirm('Видалити цю публікацію з репозиторію?')) return;
   const auth = getGithubAuth();
-  if (!auth) return;
+  if (!auth) {
+    alert('Сесія адміністратора не активна. Увійдіть повторно.');
+    return;
+  }
 
-  const updatedPosts = postsData.filter(p => p.id !== postId);
+  const targetId = String(postId);
+  const updatedPosts = postsData.filter(p => String(p.id) !== targetId);
+
+  if (updatedPosts.length === postsData.length) {
+    alert('Пост із таким ID не знайдено у списку. Спробуйте натиснути «Оновити з GitHub».');
+    return;
+  }
 
   try {
     await updateGithubJsonFile(
       auth,
       'data/posts.json',
       updatedPosts,
-      `Видалено публікацію (${postId})`
+      `Видалено публікацію (${targetId})`
     );
     postsData = updatedPosts;
     renderPosts();
@@ -1090,15 +1101,18 @@ function renderAdminPostsList() {
     return;
   }
 
-  listEl.innerHTML = postsData.map(p => `
-    <div class="admin-post-item">
-      <div>
-        <div class="admin-post-item-title">${escapeHtml(p.title)}</div>
-        <div class="muted small">${escapeHtml(getCategoryLabel(p.category))} • ${p.date} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
+  listEl.innerHTML = postsData.map((p, idx) => {
+    const safeId = escapeHtml(String(p.id ?? idx));
+    return `
+      <div class="admin-post-item">
+        <div>
+          <div class="admin-post-item-title">${escapeHtml(p.title)}</div>
+          <div class="muted small">${escapeHtml(getCategoryLabel(p.category))} • ${escapeHtml(p.date || '')} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
+        </div>
+        <button type="button" class="btn btn-danger" data-post-id="${safeId}" onclick="deletePostFromGithub(this.dataset.postId)">Видалити</button>
       </div>
-      <button class="btn btn-danger" onclick="deletePostFromGithub('${p.id}')">Видалити</button>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 async function createPageToGithub(e) {
@@ -1166,18 +1180,20 @@ async function createPageToGithub(e) {
 }
 
 async function deletePageFromGithub(pageId) {
+  if (!pageId) return;
   if (!confirm('Видалити цю сторінку з меню та репозиторію?')) return;
   const auth = getGithubAuth();
   if (!auth) return;
 
-  const updatedPages = pagesData.filter(p => p.id !== pageId);
+  const targetId = String(pageId);
+  const updatedPages = pagesData.filter(p => String(p.id) !== targetId);
 
   try {
     await updateGithubJsonFile(
       auth,
       'data/pages.json',
       updatedPages,
-      `Видалено сторінку сайту (${pageId})`
+      `Видалено сторінку сайту (${targetId})`
     );
     pagesData = updatedPages;
     renderCustomNavigation();
@@ -1197,18 +1213,21 @@ function renderAdminPagesList() {
     return;
   }
 
-  listEl.innerHTML = pagesData.map(p => `
-    <div class="admin-post-item">
-      <div>
-        <div class="admin-post-item-title">${escapeHtml(p.menuTitle)}</div>
-        <div class="muted small">${escapeHtml(p.fullTitle)} • ${p.date} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
+  listEl.innerHTML = pagesData.map((p, idx) => {
+    const safeId = escapeHtml(String(p.id ?? idx));
+    return `
+      <div class="admin-post-item">
+        <div>
+          <div class="admin-post-item-title">${escapeHtml(p.menuTitle)}</div>
+          <div class="muted small">${escapeHtml(p.fullTitle)} • ${escapeHtml(p.date || '')} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" class="btn btn-secondary" data-page-id="${safeId}" onclick="switchTab(this.dataset.pageId)">Відкрити</button>
+          <button type="button" class="btn btn-danger" data-page-id="${safeId}" onclick="deletePageFromGithub(this.dataset.pageId)">Видалити</button>
+        </div>
       </div>
-      <div style="display: flex; gap: 6px;">
-        <button class="btn btn-secondary" onclick="switchTab('${p.id}')">Відкрити</button>
-        <button class="btn btn-danger" onclick="deletePageFromGithub('${p.id}')">Видалити</button>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 async function syncFromGithub() {
