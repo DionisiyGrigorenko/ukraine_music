@@ -1,29 +1,29 @@
 /* ==================== EDITORIAL ZINE THEME VARIABLES ==================== */
 :root,
 [data-theme="dark"] {
-  --bg-main: #0e0e10;
-  --bg-elevated: #16161a;
-  --bg-card: #16161a;
-  --bg-card-hover: #1d1d22;
-  --bg-input: #0e0e10;
-  --bg-navbar: rgba(14, 14, 16, 0.92);
-  --bg-strip: #080809;
+  --bg-main: #09090b;
+  --bg-elevated: #121216;
+  --bg-card: #131318;
+  --bg-card-hover: #191920;
+  --bg-input: #0c0c0f;
+  --bg-navbar: rgba(9, 9, 11, 0.86);
+  --bg-strip: #050507;
 
-  --text-primary: #f5f3ef;
-  --text-secondary: #c9c5bd;
-  --text-muted: #848078;
+  --text-primary: #f4f4f6;
+  --text-secondary: #b8b8c2;
+  --text-muted: #767684;
 
-  --border-subtle: #27272d;
-  --border-strong: #3a3a42;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
-  --accent-primary: #e05a2b;
-  --accent-primary-hover: #c94b1f;
-  --accent-gold: #eab308;
-  --accent-green: #22c55e;
-  --accent-glow: rgba(224, 90, 43, 0.22);
+  --accent-primary: #ff5522;
+  --accent-primary-hover: #e64515;
+  --accent-gold: #f5b700;
+  --accent-green: #10b981;
+  --accent-glow: rgba(255, 85, 34, 0.18);
 
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
-  --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 85, 34, 0.35);
 }
 
 [data-theme="light"] {
@@ -60,7 +60,7 @@
 }
 
 body {
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg-main);
   color: var(--text-primary);
   line-height: 1.62;
@@ -72,12 +72,12 @@ body {
 }
 
 h1, h2, h3, .brand-title, .ledger-value {
-  font-family: 'Syne', 'Manrope', sans-serif;
+  font-family: 'Unbounded', 'Space Grotesk', sans-serif;
   letter-spacing: -0.025em;
 }
 
 .mono-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -172,7 +172,7 @@ h1, h2, h3, .brand-title, .ledger-value {
   height: 38px;
   background: var(--accent-primary);
   color: #ffffff;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Unbounded', sans-serif;
   font-weight: 800;
   font-size: 14px;
   display: flex;
@@ -267,7 +267,7 @@ h1, h2, h3, .brand-title, .ledger-value {
   border: 1px solid var(--border-strong);
   background: var(--bg-elevated);
   color: var(--text-primary);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
@@ -363,7 +363,7 @@ h1, h2, h3, .brand-title, .ledger-value {
 }
 
 .ledger-delta {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   color: var(--accent-primary);
   font-weight: 600;
@@ -584,7 +584,7 @@ textarea:focus {
 }
 
 .cat-badge {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   padding: 3px 8px;
   border-radius: 4px;
   font-weight: 600;
@@ -627,7 +627,7 @@ textarea:focus {
 }
 
 .tag {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   padding: 3px 8px;
   border-radius: 4px;
@@ -802,7 +802,7 @@ textarea:focus {
 }
 
 .badge {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   padding: 4px 10px;
   border-radius: 4px;
   font-size: 11.5px;
@@ -1010,4 +1010,120 @@ textarea:focus {
   .radio-grid {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ==================== STUDIO AMBIENT & ENHANCEMENTS ==================== */
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(255, 85, 34, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(245, 183, 0, 0.04) 0%, transparent 38%);
+}
+
+.reading-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: var(--accent-primary);
+  z-index: 200;
+  transition: width 0.08s linear;
+}
+
+.tag-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.filter-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.filter-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.filter-chip.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.read-time-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.share-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.share-link-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.scroll-top-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 80;
+  box-shadow: var(--shadow-card);
+  transition: all 0.18s ease;
+}
+
+.scroll-top-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  transform: translateY(-2px);
+}
+
+.copy-toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 8px;
+  z-index: 300;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
 }

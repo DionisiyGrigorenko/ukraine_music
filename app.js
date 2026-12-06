@@ -4,6 +4,61 @@ const ADMIN_LOGIN = 'Music Lab';
 const ADMIN_PASS_HASH = 'fb25e1ca518558d67114621accf6c42d946e8bb16ac20a3f3fa289f810bba125';
 
 let currentTab = 'home';
+let selectedTagFilter = '';
+
+function estimateReadTime(text) {
+  const words = (text || '').trim().split(/\s+/).filter(Boolean).length;
+  const mins = Math.max(1, Math.round(words / 180));
+  return `${mins} хв читання`;
+}
+
+function copyShareUrl(customHash = '') {
+  const baseUrl = window.location.origin + window.location.pathname + (customHash || window.location.hash);
+  navigator.clipboard?.writeText(baseUrl).then(() => {
+    const toast = document.getElementById('copyToast');
+    if (toast) {
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+  });
+}
+
+function setTagFilter(tag) {
+  selectedTagFilter = selectedTagFilter === tag ? '' : tag;
+  renderTagFilterBar();
+  renderPosts();
+}
+
+function renderTagFilterBar() {
+  const bar = document.getElementById('tagFilterBar');
+  if (!bar) return;
+
+  const relevantPosts = postsData.filter(p => currentTab === 'home' || p.category === currentTab);
+  const tagCounts = {};
+  relevantPosts.forEach(p => {
+    (p.tags || []).forEach(t => {
+      const clean = t.trim();
+      if (clean) tagCounts[clean] = (tagCounts[clean] || 0) + 1;
+    });
+  });
+
+  const topTags = Object.entries(tagCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([tag]) => tag);
+
+  if (topTags.length === 0) {
+    bar.innerHTML = '';
+    return;
+  }
+
+  bar.innerHTML = `
+    <button type="button" class="filter-chip ${selectedTagFilter === '' ? 'active' : ''}" onclick="setTagFilter('')">Усі теми</button>
+    ${topTags.map(tag => `
+      <button type="button" class="filter-chip ${selectedTagFilter === tag ? 'active' : ''}" onclick="setTagFilter('${escapeHtml(tag)}')">#${escapeHtml(tag)}</button>
+    `).join('')}
+  `;
+}
 let postsData = [];
 let surveyData = [];
 let pagesData = [];
@@ -96,11 +151,35 @@ function restoreScrollPosition() {
   }
 }
 
+function updateScrollIndicators() {
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
+  const bar = document.getElementById('readingProgressBar');
+  if (bar) bar.style.width = progress + '%';
+
+  const topBtn = document.getElementById('scrollTopBtn');
+  if (topBtn) {
+    topBtn.classList.toggle('hidden', window.scrollY < 420);
+  }
+}
+
 window.addEventListener('scroll', () => {
+  updateScrollIndicators();
   if (!isRestoringFromUrl) {
     saveScrollPosition();
   }
 }, { passive: true });
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!document.getElementById('postModal')?.classList.contains('hidden')) {
+      closePostModal();
+    }
+    if (!document.getElementById('feedbackModal')?.classList.contains('hidden')) {
+      closeFeedbackModal();
+    }
+  }
+});
 
 window.addEventListener('beforeunload', () => {
   saveScrollPosition();
@@ -473,6 +552,9 @@ function updatePostCategorySelect() {
 
 function switchTab(tab, options = {}) {
   const prevTab = currentTab;
+  if (prevTab !== tab) {
+    selectedTagFilter = '';
+  }
   currentTab = tab;
 
   if (!options.skipHashUpdate) {
@@ -574,7 +656,7 @@ function renderPostCardHtml(post) {
         ${post.imageUrl ? `<img src="${escapeHtml(post.imageUrl)}" alt="${escapeHtml(post.title)}" class="post-cover-thumb" loading="lazy" />` : ''}
         <div class="post-meta">
           <span class="cat-badge ${badgeClass}">${escapeHtml(getCategoryLabel(post.category))}</span>
-          <span class="muted">${post.date}</span>
+          <span class="read-time-pill">${post.date} • ${estimateReadTime(post.content)}</span>
         </div>
         <h3>${escapeHtml(post.title)}</h3>
         <p>${escapeHtml(post.excerpt)}</p>
@@ -587,16 +669,18 @@ function renderPostCardHtml(post) {
 }
 
 function renderPosts() {
+  renderTagFilterBar();
   const grid = document.getElementById('postsGrid');
   const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
 
   const filtered = postsData.filter(post => {
     const matchesTab = currentTab === 'home' || post.category === currentTab;
+    const matchesTag = !selectedTagFilter || (post.tags || []).some(t => t.trim() === selectedTagFilter);
     const matchesQuery = !query ||
       post.title.toLowerCase().includes(query) ||
       post.excerpt.toLowerCase().includes(query) ||
       (post.tags || []).some(t => t.toLowerCase().includes(query));
-    return matchesTab && matchesQuery;
+    return matchesTab && matchesTag && matchesQuery;
   });
 
   if (filtered.length === 0) {
@@ -622,9 +706,12 @@ function openPostModal(id, options = {}) {
     : 'cat-platforms';
 
   document.getElementById('modalBody').innerHTML = `
-    <div class="post-meta" style="margin-right: 36px;">
-      <span class="cat-badge ${badgeClass}">${escapeHtml(getCategoryLabel(post.category))}</span>
-      <span class="muted">${post.date}</span>
+    <div class="post-meta" style="margin-right: 44px;">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span class="cat-badge ${badgeClass}">${escapeHtml(getCategoryLabel(post.category))}</span>
+        <span class="read-time-pill">${post.date} • ${estimateReadTime(post.content)}</span>
+      </div>
+      <button type="button" class="share-link-btn" onclick="copyShareUrl()">Поділитися лінком</button>
     </div>
     <h2 style="font-size: 24px; margin-bottom: 12px;">${escapeHtml(post.title)}</h2>
     <div class="post-tags" style="margin-bottom: 16px;">

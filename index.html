@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ХВИЛЯ — Український музичний журнал та аналітика індустрії</title>
+  <title>UA Music Lab — Музичний журнал, аналітика та сцена</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
+  <!-- Reading Progress Line -->
+  <div id="readingProgressBar" class="reading-progress-bar"></div>
+
   <!-- Subtle Analogue Grain -->
   <div class="grain-layer" aria-hidden="true"></div>
 
@@ -18,7 +21,7 @@
     <div class="container top-strip-inner">
       <div class="strip-left">
         <span class="live-indicator"></span>
-        <span class="mono-label">ХВИЛЯ.МЕДІА // НЕЗАЛЕЖНИЙ МУЗИЧНИЙ ОГЛЯД</span>
+        <span class="mono-label">UA MUSIC LAB // НЕЗАЛЕЖНЕ МУЗИЧНЕ МЕДІА</span>
       </div>
       <div class="strip-right">
         <span class="mono-label">КИЇВ • ЛЬВІВ • ХАРКІВ • ОДЕСА</span>
@@ -29,10 +32,10 @@
   <header class="navbar">
     <div class="container nav-inner">
       <div class="brand" onclick="switchTab('home')">
-        <div class="brand-mark">ХВ</div>
+        <div class="brand-mark">ML</div>
         <div class="brand-text">
-          <div class="brand-title">ХВИЛЯ</div>
-          <div class="brand-sub">Музика • Сцена • Цифри</div>
+          <div class="brand-title">UA Music Lab</div>
+          <div class="brand-sub">Музика • Сцена • Аналітика</div>
         </div>
       </div>
 
@@ -119,6 +122,7 @@
         </div>
       </div>
 
+      <div id="tagFilterBar" class="tag-filter-bar"></div>
       <div id="postsGrid" class="posts-grid"></div>
     </section>
 
@@ -505,10 +509,13 @@
     </section>
   </main>
 
+  <button id="scrollTopBtn" class="scroll-top-btn hidden" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="На початок сторінки">↑</button>
+  <div id="copyToast" class="copy-toast hidden">Посилання скопійовано</div>
+
   <footer class="footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <strong>ХВИЛЯ</strong>
+        <strong>UA Music Lab</strong>
         <span class="muted">• Український музичний журнал та аналітика індустрії, 2026</span>
       </div>
       <div class="footer-right">
