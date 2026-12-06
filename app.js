@@ -7,10 +7,10 @@ let currentTab = 'home';
 let postsData = [];
 let surveyData = [];
 let pagesData = [];
+let feedbackData = [];
 
-// Тимчасовий стан вибраних файлів зображень (base64 без префікса)
 const pendingImageFiles = {
-  post: null, // { base64, ext, previewUrl }
+  post: null,
   page: null
 };
 
@@ -20,60 +20,228 @@ const BASE_CATEGORY_LABELS = {
   research: 'Аналітика'
 };
 
+// ==================== ТЕМА (СВІТЛА / ТЕМНА) ====================
+
+function initTheme() {
+  const savedTheme = localStorage.getItem('ua_music_theme') || 'dark';
+  applyTheme(savedTheme);
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('ua_music_theme', theme);
+  const iconEl = document.getElementById('themeIcon');
+  if (iconEl) {
+    iconEl.textContent = theme === 'dark' ? '☀️' : '🌙';
+  }
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+// ==================== ІНІЦІАЛІЗАЦІЯ ====================
+
 function getCategoryLabel(catKey) {
   if (BASE_CATEGORY_LABELS[catKey]) return BASE_CATEGORY_LABELS[catKey];
   const customPage = pagesData.find(p => p.id === catKey);
   return customPage ? customPage.menuTitle : 'Матеріал';
 }
 
-// Ініціалізація при завантаженні сторінки
 document.addEventListener('DOMContentLoaded', async () => {
+  initTheme();
   checkAdminStatus();
   await loadInitialData();
   renderCustomNavigation();
   updatePostCategorySelect();
   renderPosts();
   renderSurveyStats();
+  renderFeedbackList();
   renderAdminPostsList();
   renderAdminPagesList();
+  renderAdminFeedbacksList();
 });
 
-// Завантаження даних із data/posts.json, data/surveys.json та data/pages.json
 async function loadInitialData() {
   try {
     const postsRes = await fetch('data/posts.json?t=' + Date.now());
-    if (postsRes.ok) {
-      postsData = await postsRes.json();
-    }
+    if (postsRes.ok) postsData = await postsRes.json();
   } catch (e) {
     console.warn('Не вдалося завантажити posts.json', e);
   }
 
   try {
     const pagesRes = await fetch('data/pages.json?t=' + Date.now());
-    if (pagesRes.ok) {
-      pagesData = await pagesRes.json();
-    }
+    if (pagesRes.ok) pagesData = await pagesRes.json();
   } catch (e) {
-    console.warn('Файл data/pages.json ще не створений або порожній', e);
+    console.warn('Файл data/pages.json ще не створений', e);
   }
 
   try {
     const surveyRes = await fetch('data/surveys.json?t=' + Date.now());
-    if (surveyRes.ok) {
-      surveyData = await surveyRes.json();
-    }
+    if (surveyRes.ok) surveyData = await surveyRes.json();
   } catch (e) {
     console.warn('Не вдалося завантажити surveys.json', e);
+  }
+
+  try {
+    const fbRes = await fetch('data/feedback.json?t=' + Date.now());
+    if (fbRes.ok) feedbackData = await fbRes.json();
+  } catch (e) {
+    console.warn('Файл data/feedback.json ще не створений', e);
   }
 
   const localVotes = JSON.parse(localStorage.getItem('ua_music_local_surveys') || '[]');
   if (localVotes.length > 0) {
     surveyData = [...surveyData, ...localVotes];
   }
+
+  const localFeedbacks = JSON.parse(localStorage.getItem('ua_music_local_feedbacks') || '[]');
+  if (localFeedbacks.length > 0) {
+    const existingIds = new Set(feedbackData.map(f => f.id));
+    localFeedbacks.forEach(lf => {
+      if (!existingIds.has(lf.id)) feedbackData.unshift(lf);
+    });
+  }
 }
 
-// ================= РОБОТА ІЗ ЗОБРАЖЕННЯМИ (URL АБО ФАЙЛ) =================
+// ==================== ВІДГУКИ ПРО ПЛАТФОРМУ ====================
+
+function openFeedbackModal() {
+  renderFeedbackList();
+  document.getElementById('feedbackSuccessAlert').classList.add('hidden');
+  document.getElementById('feedbackModal').classList.remove('hidden');
+}
+
+function closeFeedbackModal() {
+  document.getElementById('feedbackModal').classList.add('hidden');
+}
+
+function setFeedbackRating(val) {
+  document.getElementById('feedbackRatingInput').value = val;
+  document.querySelectorAll('#ratingStarsGroup .star-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.val) <= val);
+  });
+}
+
+async function submitPlatformFeedback(e) {
+  e.preventDefault();
+  const btn = document.getElementById('feedbackSubmitBtn');
+  const alertEl = document.getElementById('feedbackSuccessAlert');
+
+  const entry = {
+    id: 'fb_' + Date.now(),
+    rating: Number(document.getElementById('feedbackRatingInput').value || 5),
+    author: document.getElementById('feedbackAuthor').value.trim(),
+    text: document.getElementById('feedbackText').value.trim(),
+    date: new Date().toISOString().split('T')[0]
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Зберігаємо відгук...';
+
+  feedbackData = [entry, ...feedbackData];
+
+  const localFeedbacks = JSON.parse(localStorage.getItem('ua_music_local_feedbacks') || '[]');
+  localFeedbacks.unshift(entry);
+  localStorage.setItem('ua_music_local_feedbacks', JSON.stringify(localFeedbacks));
+
+  const auth = getGithubAuth();
+  if (auth) {
+    try {
+      await updateGithubJsonFile(
+        auth,
+        'data/feedback.json',
+        feedbackData,
+        `Новий відгук про платформу від ${entry.author}`
+      );
+    } catch (err) {
+      console.warn('Не вдалося закомітити відгук у GitHub:', err);
+    }
+  }
+
+  document.getElementById('feedbackForm').reset();
+  setFeedbackRating(5);
+  alertEl.classList.remove('hidden');
+  renderFeedbackList();
+  renderAdminFeedbacksList();
+
+  btn.disabled = false;
+  btn.textContent = 'Надіслати відгук';
+}
+
+function renderFeedbackList() {
+  const container = document.getElementById('feedbackListContainer');
+  const countBadge = document.getElementById('feedbackCountBadge');
+  if (!container || !countBadge) return;
+
+  countBadge.textContent = feedbackData.length;
+
+  if (feedbackData.length === 0) {
+    container.innerHTML = '<p class="muted small">Поки що відгуків немає. Будьте першим!</p>';
+    return;
+  }
+
+  container.innerHTML = feedbackData.slice(0, 10).map(fb => `
+    <div class="feedback-item">
+      <div class="feedback-item-head">
+        <strong>${escapeHtml(fb.author)}</strong>
+        <span style="color: #f59e0b;">${'★'.repeat(fb.rating || 5)} <span class="muted small">• ${fb.date}</span></span>
+      </div>
+      <div class="small" style="color: var(--text-secondary);">${escapeHtml(fb.text)}</div>
+    </div>
+  `).join('');
+}
+
+async function deleteFeedbackFromGithub(fbId) {
+  if (!confirm('Видалити цей відгук?')) return;
+  const auth = getGithubAuth();
+  feedbackData = feedbackData.filter(f => f.id !== fbId);
+
+  const localFeedbacks = JSON.parse(localStorage.getItem('ua_music_local_feedbacks') || '[]')
+    .filter(f => f.id !== fbId);
+  localStorage.setItem('ua_music_local_feedbacks', JSON.stringify(localFeedbacks));
+
+  if (auth) {
+    try {
+      await updateGithubJsonFile(
+        auth,
+        'data/feedback.json',
+        feedbackData,
+        `Видалено відгук (${fbId})`
+      );
+    } catch (err) {
+      alert('Помилка видалення з GitHub: ' + err.message);
+    }
+  }
+
+  renderFeedbackList();
+  renderAdminFeedbacksList();
+}
+
+function renderAdminFeedbacksList() {
+  const listEl = document.getElementById('adminFeedbacksList');
+  if (!listEl) return;
+
+  if (feedbackData.length === 0) {
+    listEl.innerHTML = '<p class="muted small">Відгуків про платформу поки немає.</p>';
+    return;
+  }
+
+  listEl.innerHTML = feedbackData.map(fb => `
+    <div class="admin-post-item">
+      <div>
+        <div class="admin-post-item-title">${escapeHtml(fb.author)} • <span style="color: #f59e0b;">${'★'.repeat(fb.rating || 5)}</span></div>
+        <div class="small" style="color: var(--text-secondary); margin-top: 4px;">${escapeHtml(fb.text)}</div>
+        <div class="muted small" style="margin-top: 4px;">${fb.date}</div>
+      </div>
+      <button class="btn btn-danger" onclick="deleteFeedbackFromGithub('${fb.id}')">Видалити</button>
+    </div>
+  `).join('');
+}
+
+// ==================== РОБОТА ІЗ ЗОБРАЖЕННЯМИ ====================
 
 function handleImageUrlPreview(target) {
   const urlInput = document.getElementById(target === 'post' ? 'postImageUrl' : 'pageImageUrl');
@@ -101,7 +269,6 @@ async function handleImageFileSelect(event, target) {
   const previewImg = document.getElementById(target === 'post' ? 'postImagePreviewImg' : 'pageImagePreviewImg');
 
   try {
-    // Оптимізуємо розмір зображення у браузері (макс. ширина 1400px), щоб швидко вантажилось
     const compressedDataUrl = await compressImageFile(file, 1400, 0.85);
     const base64Clean = compressedDataUrl.split(',')[1];
 
@@ -159,7 +326,6 @@ function compressImageFile(file, maxWidth = 1400, quality = 0.85) {
   });
 }
 
-// Завантаження бінарного зображення (base64) у папку images/ репозиторію GitHub
 async function uploadImageToGithub(auth, fileObj, prefixName) {
   const fileName = `images/${prefixName}_${Date.now()}.${fileObj.ext}`;
   const apiUrl = `https://api.github.com/repos/${auth.owner}/${auth.repo}/contents/${fileName}`;
@@ -183,11 +349,10 @@ async function uploadImageToGithub(auth, fileObj, prefixName) {
     throw new Error(errData.message || 'Не вдалося завантажити зображення у GitHub');
   }
 
-  // Повертаємо відносний шлях для GitHub Pages
   return fileName;
 }
 
-// ================= НАВІГАЦІЯ ТА РЕНДЕР =================
+// ==================== НАВІГАЦІЯ ТА РЕНДЕР ====================
 
 function renderCustomNavigation() {
   const container = document.getElementById('customNavLinks');
@@ -376,8 +541,10 @@ function closePostModal() {
   document.getElementById('modalBody').innerHTML = '';
 }
 
-function closeModalOnBackdrop(e) {
-  if (e.target.id === 'postModal') closePostModal();
+function closeModalOnBackdrop(e, modalId) {
+  if (e.target.id === modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+  }
 }
 
 function getYoutubeEmbedUrl(url) {
@@ -387,7 +554,7 @@ function getYoutubeEmbedUrl(url) {
   return match ? `https://www.youtube.com/embed/${match[1]}` : null;
 }
 
-// ================= АНКЕТУВАННЯ =================
+// ==================== АНКЕТУВАННЯ ====================
 
 async function submitSurvey(e) {
   e.preventDefault();
@@ -491,7 +658,7 @@ function renderSurveyStats() {
   }
 }
 
-// ================= КРИПТОГРАФІЯ (ШИФРУВАННЯ ТОКЕНА ПАРОЛЕМ) =================
+// ==================== КРИПТОГРАФІЯ ====================
 
 async function sha256Hex(text) {
   const data = new TextEncoder().encode(text);
@@ -539,7 +706,7 @@ async function decryptPayload(encryptedObj, password) {
   return JSON.parse(new TextDecoder().decode(decrypted));
 }
 
-// ================= АВТОРИЗАЦІЯ ЗА ЛОГІНОМ І ПАРОЛЕМ =================
+// ==================== АВТОРИЗАЦІЯ ====================
 
 function getGithubAuth() {
   const raw = localStorage.getItem('ua_music_gh_auth');
@@ -559,6 +726,7 @@ function checkAdminStatus() {
     document.getElementById('connectedRepoLabel').textContent = `${auth.owner}/${auth.repo} (${auth.branch})`;
     renderAdminPostsList();
     renderAdminPagesList();
+    renderAdminFeedbacksList();
   } else {
     dot.classList.remove('online');
     loginCard.classList.remove('hidden');
@@ -569,20 +737,19 @@ function checkAdminStatus() {
 function switchAdminSubTab(subTab) {
   const postsPanel = document.getElementById('adminPostsPanel');
   const pagesPanel = document.getElementById('adminPagesPanel');
+  const feedbacksPanel = document.getElementById('adminFeedbacksPanel');
+
   const postsBtn = document.getElementById('subTabPostsBtn');
   const pagesBtn = document.getElementById('subTabPagesBtn');
+  const feedbacksBtn = document.getElementById('subTabFeedbacksBtn');
 
-  if (subTab === 'posts') {
-    postsPanel.classList.remove('hidden');
-    pagesPanel.classList.add('hidden');
-    postsBtn.className = 'btn btn-primary';
-    pagesBtn.className = 'btn btn-secondary';
-  } else {
-    postsPanel.classList.add('hidden');
-    pagesPanel.classList.remove('hidden');
-    postsBtn.className = 'btn btn-secondary';
-    pagesBtn.className = 'btn btn-primary';
-  }
+  postsPanel.classList.toggle('hidden', subTab !== 'posts');
+  pagesPanel.classList.toggle('hidden', subTab !== 'pages');
+  feedbacksPanel.classList.toggle('hidden', subTab !== 'feedbacks');
+
+  postsBtn.className = subTab === 'posts' ? 'btn btn-primary' : 'btn btn-secondary';
+  pagesBtn.className = subTab === 'pages' ? 'btn btn-primary' : 'btn btn-secondary';
+  feedbacksBtn.className = subTab === 'feedbacks' ? 'btn btn-primary' : 'btn btn-secondary';
 }
 
 async function handleAdminLogin(e) {
@@ -672,7 +839,6 @@ function logoutGithub() {
   checkAdminStatus();
 }
 
-// Універсальна функція оновлення JSON-файлу в репозиторії через GitHub REST API
 async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage) {
   const apiUrl = `https://api.github.com/repos/${auth.owner}/${auth.repo}/contents/${filePath}`;
 
@@ -720,7 +886,7 @@ async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage
   return await putRes.json();
 }
 
-// ================= КЕРУВАННЯ ПОСТАМИ =================
+// ==================== ПОСТИ ТА СТОРІНКИ ====================
 
 async function publishPostToGithub(e) {
   e.preventDefault();
@@ -736,7 +902,6 @@ async function publishPostToGithub(e) {
   try {
     let finalImageUrl = document.getElementById('postImageUrl').value.trim();
 
-    // Якщо вибрано файл з пристрою — завантажуємо його у папку images/ в GitHub
     if (pendingImageFiles.post) {
       btn.textContent = 'Завантажуємо зображення у GitHub...';
       finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.post, 'post');
@@ -775,7 +940,7 @@ async function publishPostToGithub(e) {
     renderAdminPostsList();
 
     statusEl.className = 'alert alert-success';
-    statusEl.textContent = 'Готово! Статтю та зображення збережено в GitHub. Через ~30 секунд сайт оновиться для всіх читачів.';
+    statusEl.textContent = 'Готово! Статтю та зображення збережено в GitHub.';
     statusEl.classList.remove('hidden');
   } catch (err) {
     statusEl.className = 'alert alert-error';
@@ -829,8 +994,6 @@ function renderAdminPostsList() {
   `).join('');
 }
 
-// ================= КЕРУВАННЯ СТОРІНКАМИ (ВКЛАДКАМИ МЕНЮ) =================
-
 async function createPageToGithub(e) {
   e.preventDefault();
   const auth = getGithubAuth();
@@ -883,7 +1046,7 @@ async function createPageToGithub(e) {
     renderAdminPagesList();
 
     statusEl.className = 'alert alert-success';
-    statusEl.textContent = `Сторінку «${newPage.menuTitle}» створено! Кнопка вже з'явилася у верхньому меню та збережена в data/pages.json.`;
+    statusEl.textContent = `Сторінку «${newPage.menuTitle}» створено! Кнопка вже з'явилася у верхньому меню.`;
     statusEl.classList.remove('hidden');
   } catch (err) {
     statusEl.className = 'alert alert-error';
@@ -947,8 +1110,10 @@ async function syncFromGithub() {
   updatePostCategorySelect();
   renderPosts();
   renderSurveyStats();
+  renderFeedbackList();
   renderAdminPostsList();
   renderAdminPagesList();
+  renderAdminFeedbacksList();
   alert('Дані синхронізовано з репозиторієм!');
 }
 

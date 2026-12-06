@@ -1,63 +1,28 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="uk" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UA Music Lab — Дослідження українського музичного медіапростору (2022–2026)</title>
+  <title>UA Music Lab — Екосистема українського музичного медіапростору (2022–2026)</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    .post-cover-thumb {
-      width: 100%;
-      height: 185px;
-      object-fit: cover;
-      border-radius: 10px;
-      margin-bottom: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      display: block;
-    }
-    .article-cover-full {
-      width: 100%;
-      max-height: 440px;
-      object-fit: cover;
-      border-radius: 12px;
-      margin-bottom: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      display: block;
-    }
-    .image-input-box {
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px dashed rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
-      padding: 12px;
-      margin-top: 6px;
-    }
-    .image-preview-wrap {
-      margin-top: 10px;
-      position: relative;
-      display: inline-block;
-    }
-    .image-preview-wrap img {
-      max-height: 150px;
-      max-width: 100%;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      display: block;
-    }
-    .clear-img-btn {
-      margin-top: 6px;
-      font-size: 12px;
-      padding: 4px 10px;
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
+  <!-- Ambient Background Mesh -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
   <header class="navbar">
     <div class="container nav-inner">
       <div class="brand" onclick="switchTab('home')">
-        <span class="brand-badge">UA</span>
+        <div class="brand-vinyl">
+          <span>UA</span>
+        </div>
         <div>
           <div class="brand-title">UA Music Lab</div>
           <div class="brand-sub">Медіадослідження • 2022–2026</div>
@@ -74,6 +39,16 @@
           <span id="adminStatusDot" class="status-dot"></span> Адмін
         </button>
       </nav>
+
+      <div class="nav-controls">
+        <button class="btn-feedback-pill" onclick="openFeedbackModal()" title="Залишити відгук про платформу">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>Відгук</span>
+        </button>
+        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Змінити тему" title="Змінити світлу / темну тему">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -81,26 +56,45 @@
     <!-- HERO -->
     <section id="heroBanner" class="hero">
       <div class="hero-content">
-        <span class="pill">Практична частина дослідження • Розділ 3</span>
+        <div class="hero-top-row">
+          <span class="pill">
+            <span class="equalizer-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            Практична частина дослідження • Розділ 3
+          </span>
+        </div>
         <h1>Україномовний музичний контент на YouTube та стрімінгових платформах</h1>
-        <p>Аналітичний блоґ про феномен дерусифікації чартів (зростання частки української музики до 95–96%), стратегії популяризації артистів через Shorts і алгоритми та інтерактивне опитування слухачів.</p>
+        <p>Аналітичний медіапростір про феномен дерусифікації чартів (зростання частки української музики до 95–96%), алгоритми YouTube Shorts та емпіричне дослідження слухацьких звичок.</p>
         <div class="hero-actions">
           <button class="btn btn-primary" onclick="switchTab('survey')">Пройти анкетування</button>
           <button class="btn btn-secondary" onclick="switchTab('bands')">Огляди гуртів</button>
+          <button class="btn btn-ghost" onclick="openFeedbackModal()">Оцінити платформу</button>
         </div>
       </div>
+
       <div class="hero-stats">
-        <div class="stat-card">
+        <div class="stat-card accent-blue">
+          <div class="stat-top">
+            <span class="stat-tag">YouTube Топ-100</span>
+            <span class="stat-trend">↑ +85% з 2022</span>
+          </div>
           <div class="stat-num">95–96%</div>
-          <div class="stat-label">Україномовних треків у Топ-100 YouTube (2025–2026)</div>
+          <div class="stat-label">Україномовних треків у чартах (2025–2026)</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card accent-gold">
+          <div class="stat-top">
+            <span class="stat-tag">Аудиторія</span>
+            <span class="stat-trend">Лідер ринку</span>
+          </div>
           <div class="stat-num">70%</div>
-          <div class="stat-label">Охоплення аудиторії платформою YouTube в Україні</div>
+          <div class="stat-label">Охоплення користувачів платформою YouTube</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card accent-cyan">
+          <div class="stat-top">
+            <span class="stat-tag">Продакшн</span>
+            <span class="stat-trend">Рекорд релізів</span>
+          </div>
           <div class="stat-num">75 000+</div>
-          <div class="stat-label">Нових україномовних треків на рік</div>
+          <div class="stat-label">Нових україномовних треків щороку</div>
         </div>
       </div>
     </section>
@@ -122,19 +116,18 @@
 
     <!-- CUSTOM PAGE VIEW (Dynamic pages from data/pages.json) -->
     <section id="customPageView" class="view-section hidden">
-      <div class="card" style="margin-bottom: 24px;">
+      <div class="card custom-page-card" style="margin-bottom: 24px;">
         <div class="post-meta">
           <span class="pill" style="margin-bottom: 0;" id="customPageBadge">Розділ дослідження</span>
           <span class="muted" id="customPageDate"></span>
         </div>
-        <h1 id="customPageTitle" style="font-size: 28px; margin-top: 10px; margin-bottom: 8px;"></h1>
-        <p id="customPageSubtitle" class="muted" style="font-size: 16px; margin-bottom: 18px;"></p>
+        <h1 id="customPageTitle" class="page-hero-title"></h1>
+        <p id="customPageSubtitle" class="muted page-hero-sub"></p>
         <div id="customPageImageBox"></div>
         <div id="customPageVideo"></div>
-        <div id="customPageBody" class="article-body" style="line-height: 1.75;"></div>
+        <div id="customPageBody" class="article-body"></div>
       </div>
 
-      <!-- Optional attached posts feed if page allows posts -->
       <div id="customPagePostsBlock" class="hidden">
         <div class="section-header" style="margin-top: 28px;">
           <div>
@@ -146,11 +139,61 @@
       </div>
     </section>
 
-    <!-- SINGLE POST MODAL / VIEW -->
-    <div id="postModal" class="modal hidden" onclick="closeModalOnBackdrop(event)">
+    <!-- SINGLE POST MODAL -->
+    <div id="postModal" class="modal hidden" onclick="closeModalOnBackdrop(event, 'postModal')">
       <div class="modal-card">
         <button class="modal-close" onclick="closePostModal()">✕</button>
         <div id="modalBody"></div>
+      </div>
+    </div>
+
+    <!-- PLATFORM FEEDBACK MODAL -->
+    <div id="feedbackModal" class="modal hidden" onclick="closeModalOnBackdrop(event, 'feedbackModal')">
+      <div class="modal-card feedback-modal-card">
+        <button class="modal-close" onclick="closeFeedbackModal()">✕</button>
+        <span class="pill">Зворотний зв'язок • UA Music Lab</span>
+        <h2 style="margin-top: 8px; margin-bottom: 6px;">Відгук про платформу</h2>
+        <p class="muted small" style="margin-bottom: 18px;">
+          Поділіться враженнями від зручності сайту, дизайну чи аналітичних матеріалів. Ваш відгук збережеться у базі дослідження!
+        </p>
+
+        <form id="feedbackForm" onsubmit="submitPlatformFeedback(event)">
+          <div class="form-group">
+            <label>Ваша оцінка платформи:</label>
+            <div class="rating-stars" id="ratingStarsGroup">
+              <button type="button" class="star-btn active" data-val="1" onclick="setFeedbackRating(1)">★</button>
+              <button type="button" class="star-btn active" data-val="2" onclick="setFeedbackRating(2)">★</button>
+              <button type="button" class="star-btn active" data-val="3" onclick="setFeedbackRating(3)">★</button>
+              <button type="button" class="star-btn active" data-val="4" onclick="setFeedbackRating(4)">★</button>
+              <button type="button" class="star-btn active" data-val="5" onclick="setFeedbackRating(5)">★</button>
+            </div>
+            <input type="hidden" id="feedbackRatingInput" value="5" />
+          </div>
+
+          <div class="form-group">
+            <label>Ваше ім'я або роль (наприклад: студент, слухач, викладач):</label>
+            <input type="text" id="feedbackAuthor" placeholder="Олена • Слухач / Дослідник" required />
+          </div>
+
+          <div class="form-group">
+            <label>Що сподобалося або що варто покращити?</label>
+            <textarea id="feedbackText" rows="4" placeholder="Напишіть ваш відгук або пропозицію щодо функціоналу..." required></textarea>
+          </div>
+
+          <button type="submit" id="feedbackSubmitBtn" class="btn btn-primary btn-full">Надіслати відгук</button>
+        </form>
+
+        <div id="feedbackSuccessAlert" class="alert alert-success hidden" style="margin-top: 12px;">
+          Дякуємо! Ваш відгук успішно збережено.
+        </div>
+
+        <div class="feedback-recent-section">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h4 style="font-size: 14px;">Останні відгуки відвідувачів</h4>
+            <span class="badge" id="feedbackCountBadge">0</span>
+          </div>
+          <div id="feedbackListContainer" class="feedback-list"></div>
+        </div>
       </div>
     </div>
 
@@ -242,7 +285,7 @@
         <span class="pill">Авторизація адміністратора</span>
         <h2>Вхід у панель керування</h2>
         <p class="muted" style="margin-bottom: 18px;">
-          Введіть логін та пароль адміністратора проєкту <b>UA Music Lab</b>, щоб створювати сторінки, публікації або керувати опитуванням.
+          Введіть логін та пароль адміністратора проєкту <b>UA Music Lab</b>, щоб створювати сторінки, публікації або керувати відгуками.
         </p>
 
         <form onsubmit="handleAdminLogin(event)">
@@ -259,9 +302,8 @@
 
         <div id="loginErrorMsg" class="alert alert-error hidden"></div>
 
-        <!-- Token Setup Modal/Block -->
-        <div id="tokenSetupBox" class="help-box hidden" style="margin-top: 20px; border-color: #3b82f6;">
-          <strong style="color: #60a5fa;">Первинне підключення GitHub (один раз для всіх пристроїв):</strong>
+        <div id="tokenSetupBox" class="help-box hidden" style="margin-top: 20px;">
+          <strong style="color: var(--accent-primary);">Первинне підключення GitHub (один раз для всіх пристроїв):</strong>
           <p class="small" style="margin-top: 6px; margin-bottom: 12px;">
             Вставте ваш GitHub Token нижче — система зашифрує його вашим паролем і автоматично збереже ключ у файлі <code>data/auth.json</code> вашого репозиторію.
           </p>
@@ -287,7 +329,7 @@
         </div>
       </div>
 
-      <!-- Dashboard Box (Visible when logged in) -->
+      <!-- Dashboard Box -->
       <div id="adminDashboard" class="hidden">
         <div class="admin-topbar card">
           <div>
@@ -301,9 +343,10 @@
         </div>
 
         <!-- Admin Mode Switcher -->
-        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+        <div class="admin-subtabs">
           <button id="subTabPostsBtn" class="btn btn-primary" onclick="switchAdminSubTab('posts')">Публікації у блозі</button>
           <button id="subTabPagesBtn" class="btn btn-secondary" onclick="switchAdminSubTab('pages')">Сторінки та меню сайту</button>
+          <button id="subTabFeedbacksBtn" class="btn btn-secondary" onclick="switchAdminSubTab('feedbacks')">Відгуки про платформу</button>
         </div>
 
         <!-- SUBTAB 1: POSTS -->
@@ -439,6 +482,15 @@
             <div id="adminPagesList" class="admin-posts-list"></div>
           </div>
         </div>
+
+        <!-- SUBTAB 3: PLATFORM FEEDBACKS -->
+        <div id="adminFeedbacksPanel" class="hidden">
+          <div class="card">
+            <h3>Відгуки користувачів про платформу UA Music Lab</h3>
+            <p class="muted small" style="margin-bottom: 16px;">Усі відгуки зберігаються у <code>data/feedback.json</code> (якщо ви авторизовані) та доступні для перегляду або модерації.</p>
+            <div id="adminFeedbacksList" class="admin-posts-list"></div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -446,7 +498,10 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div>© 2026 UA Music Lab • Практичний вебпроєкт до науково-дослідницької роботи</div>
-      <div class="muted small">Працює на GitHub Pages + GitHub REST API</div>
+      <div class="footer-right">
+        <button class="btn-link" onclick="openFeedbackModal()">Залишити відгук про платформу</button>
+        <span class="muted small">• GitHub Pages</span>
+      </div>
     </div>
   </footer>
 
