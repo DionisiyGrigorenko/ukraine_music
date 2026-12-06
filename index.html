@@ -34,7 +34,7 @@
       <div class="brand" onclick="switchTab('home')">
         <div class="brand-mark">ML</div>
         <div class="brand-text">
-          <div class="brand-title">UA Music Lab</div>
+          <div class="brand-title notranslate">UA Music Lab</div>
           <div class="brand-sub">Музика • Сцена • Аналітика</div>
         </div>
       </div>
@@ -50,10 +50,11 @@
       </nav>
 
       <div class="nav-controls">
-        <button type="button" class="btn-a11y-pill" id="a11yToggleBtn" onclick="toggleA11yPanel()" aria-expanded="false" aria-controls="a11yPanel" title="Налаштування доступності для людей із порушеннями зору">
-          <span aria-hidden="true">👁</span>
-          <span>Доступність</span>
-        </button>
+        <div class="lang-switcher notranslate" role="group" aria-label="Вибір мови сайту">
+          <button type="button" class="lang-btn active" data-lang="uk" onclick="setSiteLanguage('uk')" title="Українська">UA</button>
+          <button type="button" class="lang-btn" data-lang="en" onclick="setSiteLanguage('en')" title="English">EN</button>
+          <button type="button" class="lang-btn" data-lang="pl" onclick="setSiteLanguage('pl')" title="Polski">PL</button>
+        </div>
         <button type="button" class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Змінити тему" title="Перемкнути світлу або темну тему">
           <span id="themeIcon">Світла</span>
         </button>
@@ -346,7 +347,7 @@
     </section>
 
     <!-- ADMIN VIEW -->
-    <section id="adminView" class="view-section hidden">
+    <section id="adminView" class="view-section hidden notranslate">
       <!-- Login Box -->
       <div id="adminLoginCard" class="card admin-login-card">
         <div class="mono-label section-kicker">ЗАКРИТИЙ РОЗДІЛ</div>
@@ -563,10 +564,16 @@
 
   <div id="floatingCornerActions" class="floating-corner-actions">
     <button id="scrollTopBtn" class="scroll-top-btn hidden" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Повернутися на початок сторінки" title="На початок сторінки">↑</button>
-    <button id="floatingFeedbackBtn" class="floating-feedback-btn" onclick="openFeedbackModal()" aria-label="Відкрити форму відгуків про платформу">
-      <span aria-hidden="true">💬</span>
-      <span>Відгуки</span>
-    </button>
+    <div class="floating-pills-row">
+      <button type="button" class="floating-a11y-btn" id="a11yToggleBtn" onclick="toggleA11yPanel()" aria-expanded="false" aria-controls="a11yPanel" aria-label="Налаштування доступності для людей із порушеннями зору" title="Налаштування доступності">
+        <span aria-hidden="true">👁</span>
+        <span>Доступність</span>
+      </button>
+      <button type="button" id="floatingFeedbackBtn" class="floating-feedback-btn" onclick="openFeedbackModal()" aria-label="Відкрити форму відгуків про платформу">
+        <span aria-hidden="true">💬</span>
+        <span>Відгуки</span>
+      </button>
+    </div>
   </div>
   <div id="copyToast" class="copy-toast hidden" role="status" aria-live="polite">Посилання скопійовано</div>
 
@@ -582,6 +589,7 @@
     </div>
   </footer>
 
+  <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
   <script src="app.js"></script>
 </body>
 </html>

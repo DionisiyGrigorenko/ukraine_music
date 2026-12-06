@@ -166,6 +166,105 @@ function resetA11ySettings() {
   applyA11ySettings();
 }
 
+
+// ==================== АВТОПЕРЕКЛАД (UA / EN / PL) ====================
+
+const SUPPORTED_LANGS = ['uk', 'en', 'pl'];
+
+function getSavedLanguage() {
+  const match = document.cookie.match(/(?:^|;\s*)googtrans=([^;]*)/);
+  if (match && match[1]) {
+    const parts = decodeURIComponent(match[1]).split('/');
+    const target = parts[parts.length - 1];
+    if (SUPPORTED_LANGS.includes(target)) return target;
+  }
+  const stored = localStorage.getItem('ua_music_lang');
+  return SUPPORTED_LANGS.includes(stored) ? stored : 'uk';
+}
+
+function updateLangButtonsUI(lang) {
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === lang);
+  });
+}
+
+function setGoogTransCookie(lang) {
+  const val = lang === 'uk' ? '' : `/uk/${lang}`;
+  const expires = lang === 'uk' ? 'Thu, 01 Jan 1970 00:00:00 GMT' : '';
+  const expAttr = expires ? `; expires=${expires}` : '';
+
+  document.cookie = `googtrans=${val}; path=/${expAttr}`;
+  const host = window.location.hostname;
+  if (host && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    document.cookie = `googtrans=${val}; path=/; domain=.${host}${expAttr}`;
+  }
+}
+
+function setSiteLanguage(lang) {
+  if (!SUPPORTED_LANGS.includes(lang)) return;
+  localStorage.setItem('ua_music_lang', lang);
+  updateLangButtonsUI(lang);
+  setGoogTransCookie(lang);
+
+  if (lang === 'uk') {
+    const combo = document.querySelector('.goog-te-combo');
+    if (combo) {
+      combo.value = 'uk';
+      combo.dispatchEvent(new Event('change'));
+    }
+    setTimeout(() => window.location.reload(), 80);
+    return;
+  }
+
+  const combo = document.querySelector('.goog-te-combo');
+  if (combo) {
+    combo.value = lang;
+    combo.dispatchEvent(new Event('change'));
+  } else {
+    window.location.reload();
+  }
+}
+
+window.googleTranslateElementInit = function () {
+  if (!window.google || !window.google.translate) return;
+  new window.google.translate.TranslateElement(
+    {
+      pageLanguage: 'uk',
+      includedLanguages: 'uk,en,pl',
+      autoDisplay: false
+    },
+    'google_translate_element'
+  );
+
+  const activeLang = getSavedLanguage();
+  updateLangButtonsUI(activeLang);
+  if (activeLang !== 'uk') {
+    setTimeout(() => {
+      const combo = document.querySelector('.goog-te-combo');
+      if (combo && combo.value !== activeLang) {
+        combo.value = activeLang;
+        combo.dispatchEvent(new Event('change'));
+      }
+    }, 350);
+  }
+};
+
+function initAutoTranslate() {
+  const savedLang = getSavedLanguage();
+  updateLangButtonsUI(savedLang);
+  if (savedLang !== 'uk') {
+    setGoogTransCookie(savedLang);
+  }
+
+  if (!document.getElementById('google-translate-script')) {
+    const script = document.createElement('script');
+    script.id = 'google-translate-script';
+    script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+    script.async = true;
+    document.body.appendChild(script);
+  }
+}
+
 // ==================== ТЕМА (СВІТЛА / ТЕМНА) ====================
 
 function initTheme() {
@@ -312,6 +411,7 @@ function applyRouteFromHash(shouldRestoreScroll = true) {
 document.addEventListener('DOMContentLoaded', async () => {
   initTheme();
   initA11y();
+  initAutoTranslate();
   checkAdminStatus();
   await loadInitialData();
   renderCustomNavigation();
