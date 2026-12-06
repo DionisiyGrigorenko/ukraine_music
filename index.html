@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UA Music Lab — Дослідження українського музичного медіапростору (2022–2026)</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand" onclick="switchTab('home')">
+        <span class="brand-badge">UA</span>
+        <div>
+          <div class="brand-title">UA Music Lab</div>
+          <div class="brand-sub">Медіадослідження • 2022–2026</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" id="navLinks">
+        <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">Усі матеріали</button>
+        <button class="nav-btn" data-tab="bands" onclick="switchTab('bands')">Гурти та артисти</button>
+        <button class="nav-btn" data-tab="platforms" onclick="switchTab('platforms')">Платформи</button>
+        <button class="nav-btn" data-tab="survey" onclick="switchTab('survey')">Анкетування</button>
+        <button class="nav-btn admin-trigger" data-tab="admin" onclick="switchTab('admin')">
+          <span id="adminStatusDot" class="status-dot"></span> Адмін
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- HERO -->
+    <section id="heroBanner" class="hero">
+      <div class="hero-content">
+        <span class="pill">Практична частина дослідження • Розділ 3</span>
+        <h1>Україномовний музичний контент на YouTube та стрімінгових платформах</h1>
+        <p>Аналітичний блоґ про феномен дерусифікації чартів (зростання частки української музики до 95–96%), стратегії популяризації артистів через Shorts і алгоритми та інтерактивне опитування слухачів.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="switchTab('survey')">Пройти анкетування</button>
+          <button class="btn btn-secondary" onclick="switchTab('bands')">Огляди гуртів</button>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-card">
+          <div class="stat-num">95–96%</div>
+          <div class="stat-label">Україномовних треків у Топ-100 YouTube (2025–2026)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">70%</div>
+          <div class="stat-label">Охоплення аудиторії платформою YouTube в Україні</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">75 000+</div>
+          <div class="stat-label">Нових україномовних треків на рік</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEED VIEW (Home / Bands / Platforms) -->
+    <section id="feedView" class="view-section active">
+      <div class="section-header">
+        <div>
+          <h2 id="feedTitle">Останні публікації та аналітика</h2>
+          <p id="feedSubtitle" class="muted">Кейси українських виконавців, порівняння платформ та медіатренди</p>
+        </div>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Пошук за назвою, тегом або гуртом..." oninput="renderPosts()" />
+        </div>
+      </div>
+
+      <div id="postsGrid" class="posts-grid"></div>
+    </section>
+
+    <!-- SINGLE POST MODAL / VIEW -->
+    <div id="postModal" class="modal hidden" onclick="closeModalOnBackdrop(event)">
+      <div class="modal-card">
+        <button class="modal-close" onclick="closePostModal()">✕</button>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+
+    <!-- SURVEY VIEW -->
+    <section id="surveyView" class="view-section hidden">
+      <div class="survey-layout">
+        <div class="card survey-form-card">
+          <span class="pill">Підрозділ 3.4 • Емпіричне дослідження</span>
+          <h2>Анкетування: Як ви споживаєте україномовну музику?</h2>
+          <p class="muted">Ваші відповіді допоможуть оцінити ефективність алгоритмів YouTube, роль коротких відео (Shorts/TikTok) та зміну музичних звичок.</p>
+
+          <form id="surveyForm" onsubmit="submitSurvey(event)">
+            <div class="form-group">
+              <label>1. Ваш вік:</label>
+              <select name="age" required>
+                <option value="">Оберіть вікову групу...</option>
+                <option value="До 15 років">До 15 років</option>
+                <option value="15–18 років">15–18 років</option>
+                <option value="19–25 років">19–25 років</option>
+                <option value="26–40 років">26–40 років</option>
+                <option value="Старше 40 років">Старше 40 років</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>2. Яку платформу ви найчастіше використовуєте для прослуховування музики?</label>
+              <div class="radio-grid">
+                <label class="radio-item"><input type="radio" name="platform" value="YouTube / YouTube Music" required /> YouTube / YouTube Music</label>
+                <label class="radio-item"><input type="radio" name="platform" value="Spotify" /> Spotify</label>
+                <label class="radio-item"><input type="radio" name="platform" value="Apple Music" /> Apple Music</label>
+                <label class="radio-item"><input type="radio" name="platform" value="Інше (SoundCloud, радіо тощо)" /> Інше</label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>3. Як ви найчастіше знаходите нові українські пісні та гурти?</label>
+              <div class="radio-grid">
+                <label class="radio-item"><input type="radio" name="discovery" value="YouTube Shorts / TikTok" required /> YouTube Shorts / TikTok</label>
+                <label class="radio-item"><input type="radio" name="discovery" value="Алгоритмічні рекомендації та мікси" /> Алгоритмічні рекомендації та мікси</label>
+                <label class="radio-item"><input type="radio" name="discovery" value="Поради друзів та соцмережі" /> Поради друзів та соцмережі</label>
+                <label class="radio-item"><input type="radio" name="discovery" value="Цільовий пошук / чарти" /> Цільовий пошук / чарти</label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>4. Яку частку у вашому плейлисті зараз займає україномовна музика?</label>
+              <select name="share" required>
+                <option value="">Оберіть варіант...</option>
+                <option value="Понад 80% (майже вся)">Понад 80% (майже вся)</option>
+                <option value="50–80% (більшість)">50–80% (більшість)</option>
+                <option value="20–50% (приблизно порівну з іноземною)">20–50% (приблизно порівну з іноземною)</option>
+                <option value="Менше 20%">Менше 20%</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>5. Назвіть 1–3 улюблені українські гурти або виконавців за останній час (необов'язково):</label>
+              <input type="text" name="favoriteArtists" placeholder="Наприклад: SadSvit, KOLA, Schmalgauzen, Kalush Orchestra..." />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Надіслати відповідь</button>
+          </form>
+          <div id="surveySuccessMsg" class="alert alert-success hidden">
+            Дякуємо! Вашу відповідь враховано у статистиці дослідження.
+          </div>
+        </div>
+
+        <div class="card survey-results-card">
+          <div class="results-header">
+            <h3>Поточні результати опитування</h3>
+            <span class="badge" id="totalResponsesBadge">0 відповідей</span>
+          </div>
+          <p class="muted small">Дані оновлюються автоматично з репозиторію та локальної сесії.</p>
+
+          <div id="surveyStatsContainer" class="stats-bars"></div>
+
+          <div class="recent-artists-box">
+            <h4>Згадані виконавці респондентами:</h4>
+            <div id="artistsCloud" class="tags-cloud"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="adminView" class="view-section hidden">
+      <!-- Login Box -->
+      <div id="adminLoginCard" class="card admin-login-card">
+        <span class="pill">GitHub API Авторизація</span>
+        <h2>Вхід для автора дослідження</h2>
+        <p class="muted">
+          Для автоматичного збереження нових статей, оглядів гуртів та оновлення анкет безпосередньо у ваш репозиторій GitHub введіть налаштування доступу. Дані зберігаються лише у вашому браузері.
+        </p>
+
+        <form onsubmit="saveGithubAuth(event)">
+          <div class="form-group">
+            <label>GitHub Username (власник репозиторію):</label>
+            <input type="text" id="ghOwner" placeholder="наприклад: dionisiy-dev" required />
+          </div>
+          <div class="form-group">
+            <label>Назва репозиторію:</label>
+            <input type="text" id="ghRepo" placeholder="наприклад: ua-music-research" required />
+          </div>
+          <div class="form-group">
+            <label>Гілка (Branch):</label>
+            <input type="text" id="ghBranch" value="main" required />
+          </div>
+          <div class="form-group">
+            <label>GitHub Personal Access Token (Fine-grained або Classic з правом repo/contents):</label>
+            <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Підключити репозиторій і увійти</button>
+        </form>
+
+        <div class="help-box">
+          <strong>Як отримати токен за 1 хвилину:</strong>
+          <ol>
+            <li>Відкрийте <b>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</b>.</li>
+            <li>Натисніть <b>Generate new token</b>, виберіть свій репозиторій з цим сайтом.</li>
+            <li>У розділі <b>Permissions → Repository permissions → Contents</b> виберіть <b>Read and write</b>.</li>
+            <li>Скопіюйте токен і вставте вище.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Dashboard Box (Visible when logged in) -->
+      <div id="adminDashboard" class="hidden">
+        <div class="admin-topbar card">
+          <div>
+            <span class="badge badge-green">● Підключено до GitHub</span>
+            <h3 id="connectedRepoLabel" style="margin-top: 6px;">owner/repo</h3>
+          </div>
+          <div class="admin-topbar-actions">
+            <button class="btn btn-secondary" onclick="syncFromGithub()">Оновити з GitHub</button>
+            <button class="btn btn-danger" onclick="logoutGithub()">Вийти</button>
+          </div>
+        </div>
+
+        <div class="admin-grid">
+          <!-- Create Post Form -->
+          <div class="card">
+            <h3>Додати нову публікацію в блоґ</h3>
+            <p class="muted small">Після натискання кнопки пост автоматично зробить коміт у файл <code>data/posts.json</code> у вашому GitHub.</p>
+
+            <form id="newPostForm" onsubmit="publishPostToGithub(event)">
+              <div class="form-group">
+                <label>Категорія матеріалу:</label>
+                <select id="postCategory" required>
+                  <option value="bands">Гурти та виконавці</option>
+                  <option value="platforms">Платформи та алгоритми</option>
+                  <option value="research">Аналітика та тренди</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Заголовок статті:</label>
+                <input type="text" id="postTitle" placeholder="Наприклад: Феномен гуртів нової хвилі: SadSvit та Schmalgauzen" required />
+              </div>
+
+              <div class="form-group">
+                <label>Короткий опис (анонс для картки):</label>
+                <textarea id="postExcerpt" rows="2" placeholder="1-2 речення про суть матеріалу..." required></textarea>
+              </div>
+
+              <div class="form-group">
+                <label>Посилання на YouTube відео або кліп (необов'язково):</label>
+                <input type="url" id="postYoutube" placeholder="https://www.youtube.com/watch?v=..." />
+              </div>
+
+              <div class="form-group">
+                <label>Теги (через кому):</label>
+                <input type="text" id="postTags" placeholder="YouTube Shorts, інді-поп, 2026, алгоритми" />
+              </div>
+
+              <div class="form-group">
+                <label>Основний текст публікації (підтримує абзаци):</label>
+                <textarea id="postContent" rows="8" placeholder="Напишіть детальний розбір гурту, платформи або стратегії просування..." required></textarea>
+              </div>
+
+              <button type="submit" id="publishBtn" class="btn btn-primary btn-full">
+                Опублікувати та зберегти в GitHub
+              </button>
+            </form>
+            <div id="publishStatus" class="alert hidden" style="margin-top: 12px;"></div>
+          </div>
+
+          <!-- Manage Existing Posts -->
+          <div class="card">
+            <h3>Керування публікаціями</h3>
+            <p class="muted small">Ви можете видалити застарілі пости — зміни також збережуться комітом у репозиторій.</p>
+            <div id="adminPostsList" class="admin-posts-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>© 2026 UA Music Lab • Практичний вебпроєкт до науково-дослідницької роботи</div>
+      <div class="muted small">Працює на GitHub Pages + GitHub REST API</div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
