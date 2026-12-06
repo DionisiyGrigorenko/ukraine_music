@@ -168,40 +168,51 @@
     <section id="adminView" class="view-section hidden">
       <!-- Login Box -->
       <div id="adminLoginCard" class="card admin-login-card">
-        <span class="pill">GitHub API Авторизація</span>
-        <h2>Вхід для автора дослідження</h2>
-        <p class="muted">
-          Для автоматичного збереження нових статей, оглядів гуртів та оновлення анкет безпосередньо у ваш репозиторій GitHub введіть налаштування доступу. Дані зберігаються лише у вашому браузері.
+        <span class="pill">Авторизація адміністратора</span>
+        <h2>Вхід у панель керування</h2>
+        <p class="muted" style="margin-bottom: 18px;">
+          Введіть логін та пароль адміністратора проєкту <b>UA Music Lab</b>, щоб додавати або редагувати статті.
         </p>
 
-        <form onsubmit="saveGithubAuth(event)">
+        <form onsubmit="handleAdminLogin(event)">
           <div class="form-group">
-            <label>GitHub Username (власник репозиторію):</label>
-            <input type="text" id="ghOwner" placeholder="наприклад: dionisiy-dev" required />
+            <label>Логін:</label>
+            <input type="text" id="loginUsername" placeholder="Music Lab" required />
           </div>
           <div class="form-group">
-            <label>Назва репозиторію:</label>
-            <input type="text" id="ghRepo" placeholder="наприклад: ua-music-research" required />
+            <label>Пароль:</label>
+            <input type="password" id="loginPassword" placeholder="••••••••••••" required />
           </div>
-          <div class="form-group">
-            <label>Гілка (Branch):</label>
-            <input type="text" id="ghBranch" value="main" required />
-          </div>
-          <div class="form-group">
-            <label>GitHub Personal Access Token (Fine-grained або Classic з правом repo/contents):</label>
-            <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" required />
-          </div>
-          <button type="submit" class="btn btn-primary btn-full">Підключити репозиторій і увійти</button>
+          <button type="submit" class="btn btn-primary btn-full">Увійти</button>
         </form>
 
-        <div class="help-box">
-          <strong>Як отримати токен за 1 хвилину:</strong>
-          <ol>
-            <li>Відкрийте <b>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</b>.</li>
-            <li>Натисніть <b>Generate new token</b>, виберіть свій репозиторій з цим сайтом.</li>
-            <li>У розділі <b>Permissions → Repository permissions → Contents</b> виберіть <b>Read and write</b>.</li>
-            <li>Скопіюйте токен і вставте вище.</li>
-          </ol>
+        <div id="loginErrorMsg" class="alert alert-error hidden"></div>
+
+        <!-- Token Setup Modal/Block (shown if encrypted token is not yet saved in repo) -->
+        <div id="tokenSetupBox" class="help-box hidden" style="margin-top: 20px; border-color: #3b82f6;">
+          <strong style="color: #60a5fa;">Первинне підключення GitHub (один раз для всіх пристроїв):</strong>
+          <p class="small" style="margin-top: 6px; margin-bottom: 12px;">
+            Вставте ваш GitHub Token нижче — система зашифрує його вашим паролем <code>Music_Lab2026</code> і автоматично збереже ключ у файлі <code>data/auth.json</code> вашого репозиторію. Після цього ви зможете входити з будь-якого комп'ютера чи телефона лише за логіном і паролем!
+          </p>
+          <form onsubmit="setupEncryptedToken(event)">
+            <div class="form-group">
+              <label>GitHub Username (власник репозиторію):</label>
+              <input type="text" id="setupOwner" placeholder="Ваш нікнейм на GitHub" required />
+            </div>
+            <div class="form-group">
+              <label>Назва репозиторію:</label>
+              <input type="text" id="setupRepo" value="ukraine_music" required />
+            </div>
+            <div class="form-group">
+              <label>Гілка (Branch):</label>
+              <input type="text" id="setupBranch" value="main" required />
+            </div>
+            <div class="form-group">
+              <label>GitHub Personal Access Token:</label>
+              <input type="password" id="setupToken" placeholder="github_pat_... або ghp_..." required />
+            </div>
+            <button type="submit" id="setupBtn" class="btn btn-primary btn-full">Зашифрувати токен і зберегти в GitHub</button>
+          </form>
         </div>
       </div>
 
@@ -209,8 +220,8 @@
       <div id="adminDashboard" class="hidden">
         <div class="admin-topbar card">
           <div>
-            <span class="badge badge-green">● Підключено до GitHub</span>
-            <h3 id="connectedRepoLabel" style="margin-top: 6px;">owner/repo</h3>
+            <span class="badge badge-green">● Авторизовано: Music Lab</span>
+            <h3 id="connectedRepoLabel" style="margin-top: 6px;">ukraine_music</h3>
           </div>
           <div class="admin-topbar-actions">
             <button class="btn btn-secondary" onclick="syncFromGithub()">Оновити з GitHub</button>

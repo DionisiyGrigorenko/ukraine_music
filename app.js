@@ -1,4 +1,8 @@
-// Стан додатку
+// Налаштування входу адміністратора
+const ADMIN_LOGIN = 'Music Lab';
+// SHA-256 хеш пароля для локальної перевірки
+const ADMIN_PASS_HASH = '1f8a2273791845d72f5f35189191529f66642467c72d214450750d341157900d';
+
 let currentTab = 'home';
 let postsData = [];
 let surveyData = [];
@@ -26,7 +30,7 @@ async function loadInitialData() {
       postsData = await postsRes.json();
     }
   } catch (e) {
-    console.warn('Не вдалося завантажити posts.json, використовуємо резервні дані.', e);
+    console.warn('Не вдалося завантажити posts.json', e);
   }
 
   try {
@@ -38,7 +42,6 @@ async function loadInitialData() {
     console.warn('Не вдалося завантажити surveys.json', e);
   }
 
-  // Підмішуємо локальні відповіді анкети, якщо користувач щойно голосував
   const localVotes = JSON.parse(localStorage.getItem('ua_music_local_surveys') || '[]');
   if (localVotes.length > 0) {
     surveyData = [...surveyData, ...localVotes];
@@ -182,12 +185,10 @@ async function submitSurvey(e) {
 
   surveyData.push(entry);
 
-  // Зберігаємо локально для миттєвого відображення
   const localVotes = JSON.parse(localStorage.getItem('ua_music_local_surveys') || '[]');
   localVotes.push(entry);
   localStorage.setItem('ua_music_local_surveys', JSON.stringify(localVotes));
 
-  // Якщо автор залогінений у браузері — можна одразу зберегти у GitHub
   const auth = getGithubAuth();
   if (auth) {
     try {
@@ -253,7 +254,6 @@ function renderSurveyStats() {
     `;
   }).join('');
 
-  // Хмара артистів
   const artistsCloud = document.getElementById('artistsCloud');
   const artists = [];
   surveyData.forEach(s => {
@@ -270,7 +270,55 @@ function renderSurveyStats() {
   }
 }
 
-// ================= GITHUB API АВТОРИЗАЦІЯ ТА ПУБЛІКАЦІЯ =================
+// ================= КРИПТОГРАФІЯ (ШИФРУВАННЯ ТОКЕНА ПАРОЛЕМ) =================
+
+async function sha256Hex(text) {
+  const data = new TextEncoder().encode(text);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function deriveAesKey(password, salt) {
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function encryptPayload(payloadObj, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveAesKey(password, salt);
+  const encoded = new TextEncoder().encode(JSON.stringify(payloadObj));
+  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+
+  return {
+    salt: btoa(String.fromCharCode(...salt)),
+    iv: btoa(String.fromCharCode(...iv)),
+    data: btoa(String.fromCharCode(...new Uint8Array(ciphertext)))
+  };
+}
+
+async function decryptPayload(encryptedObj, password) {
+  const salt = Uint8Array.from(atob(encryptedObj.salt), c => c.charCodeAt(0));
+  const iv = Uint8Array.from(atob(encryptedObj.iv), c => c.charCodeAt(0));
+  const data = Uint8Array.from(atob(encryptedObj.data), c => c.charCodeAt(0));
+  const key = await deriveAesKey(password, salt);
+  const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+  return JSON.parse(new TextDecoder().decode(decrypted));
+}
+
+// ================= АВТОРИЗАЦІЯ ЗА ЛОГІНОМ І ПАРОЛЕМ =================
 
 function getGithubAuth() {
   const raw = localStorage.getItem('ua_music_gh_auth');
@@ -296,17 +344,88 @@ function checkAdminStatus() {
   }
 }
 
-function saveGithubAuth(e) {
+async function handleAdminLogin(e) {
   e.preventDefault();
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginErrorMsg');
+  const setupBox = document.getElementById('tokenSetupBox');
+
+  errEl.classList.add('hidden');
+
+  const passHash = await sha256Hex(password);
+  if (username !== ADMIN_LOGIN || passHash !== ADMIN_PASS_HASH) {
+    errEl.textContent = 'Невірний логін або пароль.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  // Пароль вірний! Пробуємо завантажити зашифрований токен із data/auth.json
+  try {
+    const authRes = await fetch('data/auth.json?t=' + Date.now());
+    if (authRes.ok) {
+      const encryptedObj = await authRes.json();
+      if (encryptedObj && encryptedObj.data) {
+        const decryptedAuth = await decryptPayload(encryptedObj, password);
+        localStorage.setItem('ua_music_gh_auth', JSON.stringify(decryptedAuth));
+        checkAdminStatus();
+        return;
+      }
+    }
+  } catch (err) {
+    console.warn('Не вдалося розшифрувати data/auth.json:', err);
+  }
+
+  // Якщо data/auth.json ще не створено (перший вхід), відкриваємо форму прив'язки токена
+  sessionStorage.setItem('temp_admin_pass', password);
+  setupBox.classList.remove('hidden');
+  errEl.className = 'alert alert-success';
+  errEl.textContent = 'Логін і пароль підтверджено! Залишився один крок нижче — прив\'язати токен GitHub (один раз).';
+  errEl.classList.remove('hidden');
+}
+
+async function setupEncryptedToken(e) {
+  e.preventDefault();
+  const btn = document.getElementById('setupBtn');
+  const errEl = document.getElementById('loginErrorMsg');
+  const password = sessionStorage.getItem('temp_admin_pass');
+
+  if (!password) {
+    alert('Сесія застаріла. Введіть логін і пароль ще раз.');
+    return;
+  }
+
   const auth = {
-    owner: document.getElementById('ghOwner').value.trim(),
-    repo: document.getElementById('ghRepo').value.trim(),
-    branch: document.getElementById('ghBranch').value.trim() || 'main',
-    token: document.getElementById('ghToken').value.trim()
+    owner: document.getElementById('setupOwner').value.trim(),
+    repo: document.getElementById('setupRepo').value.trim(),
+    branch: document.getElementById('setupBranch').value.trim() || 'main',
+    token: document.getElementById('setupToken').value.trim()
   };
 
-  localStorage.setItem('ua_music_gh_auth', JSON.stringify(auth));
-  checkAdminStatus();
+  btn.disabled = true;
+  btn.textContent = 'Шифруємо та зберігаємо в репозиторій...';
+
+  try {
+    const encryptedObj = await encryptPayload(auth, password);
+    await updateGithubJsonFile(
+      auth,
+      'data/auth.json',
+      encryptedObj,
+      'Налаштовано зашифрований доступ адміністратора'
+    );
+
+    localStorage.setItem('ua_music_gh_auth', JSON.stringify(auth));
+    sessionStorage.removeItem('temp_admin_pass');
+    document.getElementById('tokenSetupBox').classList.add('hidden');
+    checkAdminStatus();
+  } catch (err) {
+    errEl.className = 'alert alert-error';
+    errEl.textContent = 'Помилка підключення до GitHub: ' + err.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Зашифрувати токен і зберегти в GitHub';
+  }
 }
 
 function logoutGithub() {
@@ -318,7 +437,6 @@ function logoutGithub() {
 async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage) {
   const apiUrl = `https://api.github.com/repos/${auth.owner}/${auth.repo}/contents/${filePath}`;
 
-  // 1. Отримуємо поточний SHA файлу
   let sha = null;
   const getRes = await fetch(`${apiUrl}?ref=${auth.branch}`, {
     headers: {
@@ -335,11 +453,9 @@ async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage
     throw new Error(errData.message || 'Помилка доступу до GitHub API');
   }
 
-  // 2. Кодуємо JSON у Base64 з підтримкою кирилиці (UTF-8)
   const jsonString = JSON.stringify(newJsonObject, null, 2);
   const base64Content = btoa(unescape(encodeURIComponent(jsonString)));
 
-  // 3. Робимо PUT-запит (автоматичний коміт)
   const body = {
     message: commitMessage,
     content: base64Content,
