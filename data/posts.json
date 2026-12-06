@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "id": "post_1796552071482",
+    "category": "bands",
+    "title": "Тестовий",
+    "imageUrl": "https://static.wixstatic.com/media/d3cae0_22f84e348cf9415893f93f95d052f065~mv2.png/v1/fill/w_980,h_735,al_c,q_90,usm_0.66_1.00_0.01,enc_avif,quality_auto/The%20HARDKISS%20photo%20band%20close%202-Photoroom.png",
+    "excerpt": "Дуже крутий гурт",
+    "youtubeUrl": "",
+    "tags": [],
+    "content": "Крутий рок-гурт",
+    "date": "2026-12-06"
+  }
+]
