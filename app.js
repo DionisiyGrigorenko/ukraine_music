@@ -1,7 +1,7 @@
 // Налаштування входу адміністратора
 const ADMIN_LOGIN = 'Music Lab';
 // SHA-256 хеш пароля для локальної перевірки
-const ADMIN_PASS_HASH = '1f8a2273791845d72f5f35189191529f66642467c72d214450750d341157900d';
+const ADMIN_PASS_HASH = 'fb25e1ca518558d67114621accf6c42d946e8bb16ac20a3f3fa289f810bba125';
 
 let currentTab = 'home';
 let postsData = [];
