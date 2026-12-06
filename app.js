@@ -15,8 +15,8 @@ const pendingImageFiles = {
 };
 
 const BASE_CATEGORY_LABELS = {
-  bands: 'Гурти та виконавці',
-  platforms: 'Платформи',
+  bands: 'Сцена та гурти',
+  platforms: 'Стрімінги',
   research: 'Аналітика'
 };
 
@@ -32,7 +32,7 @@ function applyTheme(theme) {
   localStorage.setItem('ua_music_theme', theme);
   const iconEl = document.getElementById('themeIcon');
   if (iconEl) {
-    iconEl.textContent = theme === 'dark' ? '☀️' : '🌙';
+    iconEl.textContent = theme === 'dark' ? 'Світла' : 'Темна';
   }
 }
 
@@ -458,9 +458,9 @@ function updatePostCategorySelect() {
   if (!select) return;
 
   const baseOptions = `
-    <option value="bands">Гурти та виконавці</option>
-    <option value="platforms">Платформи та алгоритми</option>
-    <option value="research">Аналітика та тренди</option>
+    <option value="bands">Сцена та гурти</option>
+    <option value="platforms">Стрімінги та алгоритми</option>
+    <option value="research">Аналітика ринку</option>
   `;
 
   const customOptions = pagesData
@@ -501,14 +501,14 @@ function switchTab(tab, options = {}) {
     const subEl = document.getElementById('feedSubtitle');
 
     if (tab === 'home') {
-      titleEl.textContent = 'Останні публікації та аналітика';
-      subEl.textContent = 'Кейси українських виконавців, порівняння платформ та медіатренди';
+      titleEl.textContent = 'Свіжі тексти та розбори';
+      subEl.textContent = 'Профілі артистів, аналіз стрімінгових платформ та динаміка прослуховувань';
     } else if (tab === 'bands') {
-      titleEl.textContent = 'Українські гурти та виконавці';
-      subEl.textContent = 'Огляди артистів, історії успіху та стратегії просування (2022–2026)';
+      titleEl.textContent = 'Сцена та гурти';
+      subEl.textContent = 'Огляди виконавців, історії прориву та робота з аудиторією';
     } else if (tab === 'platforms') {
-      titleEl.textContent = 'Стрімінгові платформи та алгоритми';
-      subEl.textContent = 'Аналіз YouTube, YouTube Music, Spotify, Shorts та рекомендаційних систем';
+      titleEl.textContent = 'Стрімінги та алгоритми';
+      subEl.textContent = 'Як працюють рекомендації YouTube, YouTube Music, Spotify та Shorts';
     }
     renderPosts();
   } else if (tab === 'survey') {
@@ -705,7 +705,7 @@ async function submitSurvey(e) {
 
 function renderSurveyStats() {
   const total = surveyData.length;
-  document.getElementById('totalResponsesBadge').textContent = `${total} відповідей`;
+  document.getElementById('totalResponsesBadge').textContent = `${total} голосів`;
 
   const container = document.getElementById('surveyStatsContainer');
   if (total === 0) {
@@ -830,7 +830,7 @@ function checkAdminStatus() {
     dot.classList.add('online');
     loginCard.classList.add('hidden');
     dashboard.classList.remove('hidden');
-    document.getElementById('connectedRepoLabel').textContent = `${auth.owner}/${auth.repo} (${auth.branch})`;
+    document.getElementById('connectedRepoLabel').textContent = 'Керування контентом';
     renderAdminPostsList();
     renderAdminPagesList();
     renderAdminFeedbacksList();
@@ -893,7 +893,7 @@ async function handleAdminLogin(e) {
   sessionStorage.setItem('temp_admin_pass', password);
   setupBox.classList.remove('hidden');
   errEl.className = 'alert alert-success';
-  errEl.textContent = 'Логін і пароль підтверджено! Залишився один крок нижче — прив\'язати токен GitHub (один раз).';
+  errEl.textContent = 'Доступ підтверджено. Заповніть параметри підключення нижче.';
   errEl.classList.remove('hidden');
 }
 
@@ -937,7 +937,7 @@ async function setupEncryptedToken(e) {
     errEl.classList.remove('hidden');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Зашифрувати токен і зберегти в GitHub';
+    btn.textContent = 'Зберегти підключення';
   }
 }
 
@@ -1048,7 +1048,7 @@ async function publishPostToGithub(e) {
     renderAdminPostsList();
 
     statusEl.className = 'alert alert-success';
-    statusEl.textContent = 'Готово! Статтю та зображення збережено в GitHub.';
+    statusEl.textContent = 'Матеріал успішно опубліковано.';
     statusEl.classList.remove('hidden');
   } catch (err) {
     statusEl.className = 'alert alert-error';
@@ -1056,7 +1056,7 @@ async function publishPostToGithub(e) {
     statusEl.classList.remove('hidden');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Опублікувати та зберегти в GitHub';
+    btn.textContent = 'Опублікувати матеріал';
   }
 }
 
@@ -1175,7 +1175,7 @@ async function createPageToGithub(e) {
     statusEl.classList.remove('hidden');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Створити сторінку та зберегти в GitHub';
+    btn.textContent = 'Створити сторінку';
   }
 }
 
@@ -1240,7 +1240,7 @@ async function syncFromGithub() {
   renderAdminPostsList();
   renderAdminPagesList();
   renderAdminFeedbacksList();
-  alert('Дані синхронізовано з репозиторієм!');
+  alert('Дані успішно оновлено!');
 }
 
 function escapeHtml(str) {

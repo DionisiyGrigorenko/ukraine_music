@@ -3,123 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UA Music Lab — Екосистема українського музичного медіапростору (2022–2026)</title>
+  <title>ХВИЛЯ — Український музичний журнал та аналітика індустрії</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body>
-  <!-- Ambient Background Mesh -->
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="glow-orb orb-1"></div>
-    <div class="glow-orb orb-2"></div>
-    <div class="grid-overlay"></div>
+  <!-- Subtle Analogue Grain -->
+  <div class="grain-layer" aria-hidden="true"></div>
+
+  <!-- Top Editorial Ticker -->
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <div class="strip-left">
+        <span class="live-indicator"></span>
+        <span class="mono-label">ХВИЛЯ.МЕДІА // НЕЗАЛЕЖНИЙ МУЗИЧНИЙ ОГЛЯД</span>
+      </div>
+      <div class="strip-right">
+        <span class="mono-label">КИЇВ • ЛЬВІВ • ХАРКІВ • ОДЕСА</span>
+      </div>
+    </div>
   </div>
 
   <header class="navbar">
     <div class="container nav-inner">
       <div class="brand" onclick="switchTab('home')">
-        <div class="brand-vinyl">
-          <span>UA</span>
-        </div>
-        <div>
-          <div class="brand-title">UA Music Lab</div>
-          <div class="brand-sub">Медіадослідження • 2022–2026</div>
+        <div class="brand-mark">ХВ</div>
+        <div class="brand-text">
+          <div class="brand-title">ХВИЛЯ</div>
+          <div class="brand-sub">Музика • Сцена • Цифри</div>
         </div>
       </div>
 
       <nav class="nav-links" id="navLinks">
-        <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">Усі матеріали</button>
-        <button class="nav-btn" data-tab="bands" onclick="switchTab('bands')">Гурти та артисти</button>
-        <button class="nav-btn" data-tab="platforms" onclick="switchTab('platforms')">Платформи</button>
+        <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">Стрічка</button>
+        <button class="nav-btn" data-tab="bands" onclick="switchTab('bands')">Сцена та гурти</button>
+        <button class="nav-btn" data-tab="platforms" onclick="switchTab('platforms')">Стрімінги</button>
         <span id="customNavLinks" style="display: contents;"></span>
-        <button class="nav-btn" data-tab="survey" onclick="switchTab('survey')">Анкетування</button>
+        <button class="nav-btn" data-tab="survey" onclick="switchTab('survey')">Опитування слухачів</button>
         <button class="nav-btn admin-trigger" data-tab="admin" onclick="switchTab('admin')">
-          <span id="adminStatusDot" class="status-dot"></span> Адмін
+          <span id="adminStatusDot" class="status-dot"></span> Редакція
         </button>
       </nav>
 
       <div class="nav-controls">
-        <button class="btn-feedback-pill" onclick="openFeedbackModal()" title="Залишити відгук про платформу">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <button class="btn-feedback-pill" onclick="openFeedbackModal()" title="Написати відгук редакції">
           <span>Відгук</span>
         </button>
-        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Змінити тему" title="Змінити світлу / темну тему">
-          <span id="themeIcon">☀️</span>
+        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Змінити тему" title="Перемкнути світлу або темну тему">
+          <span id="themeIcon">Світла</span>
         </button>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
-    <!-- HERO -->
+    <!-- EDITORIAL HERO -->
     <section id="heroBanner" class="hero">
-      <div class="hero-content">
-        <div class="hero-top-row">
-          <span class="pill">
-            <span class="equalizer-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-            Практична частина дослідження • Розділ 3
-          </span>
-        </div>
-        <h1>Україномовний музичний контент на YouTube та стрімінгових платформах</h1>
-        <p>Аналітичний медіапростір про феномен дерусифікації чартів (зростання частки української музики до 95–96%), алгоритми YouTube Shorts та емпіричне дослідження слухацьких звичок.</p>
+      <div class="hero-main">
+        <div class="hero-kicker mono-label">ВИПУСК 2022–2026 • ОГЛЯД УКРАЇНСЬКОЇ ІНДУСТРІЇ</div>
+        <h1>Як українська музика забрала чарти собі</h1>
+        <p class="hero-lead">
+          Розбираємо без прикрас: чому слухачі масово перейшли на локальну сцену, як алгоритми YouTube Shorts запускають інді-гурти в топи та що насправді вмикають у навушниках.
+        </p>
         <div class="hero-actions">
-          <button class="btn btn-primary" onclick="switchTab('survey')">Пройти анкетування</button>
-          <button class="btn btn-secondary" onclick="switchTab('bands')">Огляди гуртів</button>
-          <button class="btn btn-ghost" onclick="openFeedbackModal()">Оцінити платформу</button>
+          <button class="btn btn-primary" onclick="switchTab('survey')">Взяти участь в опитуванні</button>
+          <button class="btn btn-secondary" onclick="switchTab('bands')">Читати про гурти</button>
+          <button class="btn btn-ghost" onclick="openFeedbackModal()">Залишити відгук</button>
         </div>
       </div>
 
-      <div class="hero-stats">
-        <div class="stat-card accent-blue">
-          <div class="stat-top">
-            <span class="stat-tag">YouTube Топ-100</span>
-            <span class="stat-trend">↑ +85% з 2022</span>
+      <aside class="hero-ledger">
+        <div class="ledger-header mono-label">ІНДЕКС СЦЕНИ // ЗРІЗ РИНКУ</div>
+
+        <div class="ledger-row">
+          <div class="ledger-meta">
+            <span class="mono-label">ЧАРТ YOUTUBE ТОП-100</span>
+            <span class="ledger-delta">+85% з 2022</span>
           </div>
-          <div class="stat-num">95–96%</div>
-          <div class="stat-label">Україномовних треків у чартах (2025–2026)</div>
+          <div class="ledger-value">95–96%</div>
+          <div class="ledger-desc">Україномовних треків у щотижневій ротації</div>
         </div>
-        <div class="stat-card accent-gold">
-          <div class="stat-top">
-            <span class="stat-tag">Аудиторія</span>
-            <span class="stat-trend">Лідер ринку</span>
+
+        <div class="ledger-row">
+          <div class="ledger-meta">
+            <span class="mono-label">ГОЛОВНИЙ МАЙДАНЧИК</span>
+            <span class="ledger-delta">№1 в Україні</span>
           </div>
-          <div class="stat-num">70%</div>
-          <div class="stat-label">Охоплення користувачів платформою YouTube</div>
+          <div class="ledger-value">70%</div>
+          <div class="ledger-desc">Аудиторії слухає новинки через YouTube</div>
         </div>
-        <div class="stat-card accent-cyan">
-          <div class="stat-top">
-            <span class="stat-tag">Продакшн</span>
-            <span class="stat-trend">Рекорд релізів</span>
+
+        <div class="ledger-row">
+          <div class="ledger-meta">
+            <span class="mono-label">НОВІ РЕЛІЗИ</span>
+            <span class="ledger-delta">Річний обсяг</span>
           </div>
-          <div class="stat-num">75 000+</div>
-          <div class="stat-label">Нових україномовних треків щороку</div>
+          <div class="ledger-value">75 000+</div>
+          <div class="ledger-desc">Офіційно випущених українських треків за рік</div>
         </div>
-      </div>
+      </aside>
     </section>
 
-    <!-- FEED VIEW (Home / Bands / Platforms) -->
+    <!-- FEED VIEW -->
     <section id="feedView" class="view-section active">
       <div class="section-header">
         <div>
-          <h2 id="feedTitle">Останні публікації та аналітика</h2>
-          <p id="feedSubtitle" class="muted">Кейси українських виконавців, порівняння платформ та медіатренди</p>
+          <div class="mono-label section-kicker">АРХІВ ПУБЛІКАЦІЙ</div>
+          <h2 id="feedTitle">Свіжі тексти та розбори</h2>
+          <p id="feedSubtitle" class="muted">Профілі артистів, аналіз стрімінгових платформ та динаміка прослуховувань</p>
         </div>
         <div class="search-box">
-          <input type="text" id="searchInput" placeholder="Пошук за назвою, тегом або гуртом..." oninput="renderPosts()" />
+          <input type="text" id="searchInput" placeholder="Шукати гурт, платформу або тег..." oninput="renderPosts()" />
         </div>
       </div>
 
       <div id="postsGrid" class="posts-grid"></div>
     </section>
 
-    <!-- CUSTOM PAGE VIEW (Dynamic pages from data/pages.json) -->
+    <!-- CUSTOM PAGE VIEW -->
     <section id="customPageView" class="view-section hidden">
-      <div class="card custom-page-card" style="margin-bottom: 24px;">
+      <div class="card custom-page-card" style="margin-bottom: 28px;">
         <div class="post-meta">
-          <span class="pill" style="margin-bottom: 0;" id="customPageBadge">Розділ дослідження</span>
-          <span class="muted" id="customPageDate"></span>
+          <span class="cat-badge cat-platforms" id="customPageBadge">Спецпроєкт</span>
+          <span class="mono-label muted" id="customPageDate"></span>
         </div>
         <h1 id="customPageTitle" class="page-hero-title"></h1>
         <p id="customPageSubtitle" class="muted page-hero-sub"></p>
@@ -129,10 +137,10 @@
       </div>
 
       <div id="customPagePostsBlock" class="hidden">
-        <div class="section-header" style="margin-top: 28px;">
+        <div class="section-header" style="margin-top: 32px;">
           <div>
-            <h3 style="font-size: 20px;">Публікації у цьому розділі</h3>
-            <p class="muted small">Окремі матеріали та кейси, прикріплені до цієї сторінки</p>
+            <div class="mono-label section-kicker">ДОБІРКА РОЗДІЛУ</div>
+            <h3 style="font-size: 22px;">Матеріали за темою</h3>
           </div>
         </div>
         <div id="customPagePostsGrid" class="posts-grid"></div>
@@ -151,15 +159,15 @@
     <div id="feedbackModal" class="modal hidden" onclick="closeModalOnBackdrop(event, 'feedbackModal')">
       <div class="modal-card feedback-modal-card">
         <button class="modal-close" onclick="closeFeedbackModal()">✕</button>
-        <span class="pill">Зворотний зв'язок • UA Music Lab</span>
-        <h2 style="margin-top: 8px; margin-bottom: 6px;">Відгук про платформу</h2>
+        <div class="mono-label section-kicker">ЗВОРОТНИЙ ЗВ'ЯЗОК</div>
+        <h2 style="margin-top: 6px; margin-bottom: 6px;">Відгук про платформу</h2>
         <p class="muted small" style="margin-bottom: 18px;">
-          Поділіться враженнями від зручності сайту, дизайну чи аналітичних матеріалів. Ваш відгук збережеться у базі дослідження!
+          Напишіть, чи зручно читати матеріали, чого бракує на сайті або кого з артистів варто розібрати наступним.
         </p>
 
         <form id="feedbackForm" onsubmit="submitPlatformFeedback(event)">
           <div class="form-group">
-            <label>Ваша оцінка платформи:</label>
+            <label>Оцініть зручність платформи:</label>
             <div class="rating-stars" id="ratingStarsGroup">
               <button type="button" class="star-btn active" data-val="1" onclick="setFeedbackRating(1)">★</button>
               <button type="button" class="star-btn active" data-val="2" onclick="setFeedbackRating(2)">★</button>
@@ -171,25 +179,25 @@
           </div>
 
           <div class="form-group">
-            <label>Ваше ім'я або роль (наприклад: студент, слухач, викладач):</label>
-            <input type="text" id="feedbackAuthor" placeholder="Олена • Слухач / Дослідник" required />
+            <label>Як вас підписати:</label>
+            <input type="text" id="feedbackAuthor" placeholder="Наприклад: Андрій, Київ" required />
           </div>
 
           <div class="form-group">
-            <label>Що сподобалося або що варто покращити?</label>
-            <textarea id="feedbackText" rows="4" placeholder="Напишіть ваш відгук або пропозицію щодо функціоналу..." required></textarea>
+            <label>Ваш коментар або пропозиція:</label>
+            <textarea id="feedbackText" rows="4" placeholder="Поділіться враженнями..." required></textarea>
           </div>
 
-          <button type="submit" id="feedbackSubmitBtn" class="btn btn-primary btn-full">Надіслати відгук</button>
+          <button type="submit" id="feedbackSubmitBtn" class="btn btn-primary btn-full">Опублікувати відгук</button>
         </form>
 
         <div id="feedbackSuccessAlert" class="alert alert-success hidden" style="margin-top: 12px;">
-          Дякуємо! Ваш відгук успішно збережено.
+          Дякуємо! Ваш відгук додано.
         </div>
 
         <div class="feedback-recent-section">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <h4 style="font-size: 14px;">Останні відгуки відвідувачів</h4>
+            <span class="mono-label">ОСТАННІ ВІДГУКИ ЧИТАЧІВ</span>
             <span class="badge" id="feedbackCountBadge">0</span>
           </div>
           <div id="feedbackListContainer" class="feedback-list"></div>
@@ -201,9 +209,11 @@
     <section id="surveyView" class="view-section hidden">
       <div class="survey-layout">
         <div class="card survey-form-card">
-          <span class="pill">Підрозділ 3.4 • Емпіричне дослідження</span>
-          <h2>Анкетування: Як ви споживаєте україномовну музику?</h2>
-          <p class="muted">Ваші відповіді допоможуть оцінити ефективність алгоритмів YouTube, роль коротких відео (Shorts/TikTok) та зміну музичних звичок.</p>
+          <div class="mono-label section-kicker">ГОЛОС АУДИТОРІЇ</div>
+          <h2>Як ви слухаєте українську музику?</h2>
+          <p class="muted" style="margin-bottom: 20px;">
+            Коротке опитування на 30 секунд. Відповіді одразу оновлюють живу статистику праворуч.
+          </p>
 
           <form id="surveyForm" onsubmit="submitSurvey(event)">
             <div class="form-group">
@@ -219,7 +229,7 @@
             </div>
 
             <div class="form-group">
-              <label>2. Яку платформу ви найчастіше використовуєте для прослуховування музики?</label>
+              <label>2. Де ви найчастіше вмикаєте треки?</label>
               <div class="radio-grid">
                 <label class="radio-item"><input type="radio" name="platform" value="YouTube / YouTube Music" required /> YouTube / YouTube Music</label>
                 <label class="radio-item"><input type="radio" name="platform" value="Spotify" /> Spotify</label>
@@ -229,49 +239,49 @@
             </div>
 
             <div class="form-group">
-              <label>3. Як ви найчастіше знаходите нові українські пісні та гурти?</label>
+              <label>3. Звідки дізнаєтесь про нові релізи?</label>
               <div class="radio-grid">
                 <label class="radio-item"><input type="radio" name="discovery" value="YouTube Shorts / TikTok" required /> YouTube Shorts / TikTok</label>
-                <label class="radio-item"><input type="radio" name="discovery" value="Алгоритмічні рекомендації та мікси" /> Алгоритмічні рекомендації та мікси</label>
-                <label class="radio-item"><input type="radio" name="discovery" value="Поради друзів та соцмережі" /> Поради друзів та соцмережі</label>
-                <label class="radio-item"><input type="radio" name="discovery" value="Цільовий пошук / чарти" /> Цільовий пошук / чарти</label>
+                <label class="radio-item"><input type="radio" name="discovery" value="Алгоритмічні рекомендації та мікси" /> Рекомендації та мікси</label>
+                <label class="radio-item"><input type="radio" name="discovery" value="Поради друзів та соцмережі" /> Друзі та соцмережі</label>
+                <label class="radio-item"><input type="radio" name="discovery" value="Цільовий пошук / чарти" /> Пошук та чарти</label>
               </div>
             </div>
 
             <div class="form-group">
-              <label>4. Яку частку у вашому плейлисті зараз займає україномовна музика?</label>
+              <label>4. Скільки української музики у вашому щоденному плейлисті?</label>
               <select name="share" required>
                 <option value="">Оберіть варіант...</option>
                 <option value="Понад 80% (майже вся)">Понад 80% (майже вся)</option>
                 <option value="50–80% (більшість)">50–80% (більшість)</option>
-                <option value="20–50% (приблизно порівну з іноземною)">20–50% (приблизно порівну з іноземною)</option>
+                <option value="20–50% (приблизно порівну з іноземною)">20–50% (приблизно порівну)</option>
                 <option value="Менше 20%">Менше 20%</option>
               </select>
             </div>
 
             <div class="form-group">
-              <label>5. Назвіть 1–3 улюблені українські гурти або виконавців за останній час (необов'язково):</label>
-              <input type="text" name="favoriteArtists" placeholder="Наприклад: SadSvit, KOLA, Schmalgauzen, Kalush Orchestra..." />
+              <label>5. Кого з українських артистів слухаєте найчастіше (необов'язково):</label>
+              <input type="text" name="favoriteArtists" placeholder="SadSvit, KOLA, Schmalgauzen, DakhaBrakha..." />
             </div>
 
             <button type="submit" class="btn btn-primary btn-full">Надіслати відповідь</button>
           </form>
           <div id="surveySuccessMsg" class="alert alert-success hidden">
-            Дякуємо! Вашу відповідь враховано у статистиці дослідження.
+            Голос зараховано. Дякуємо за участь!
           </div>
         </div>
 
         <div class="card survey-results-card">
           <div class="results-header">
-            <h3>Поточні результати опитування</h3>
-            <span class="badge" id="totalResponsesBadge">0 відповідей</span>
+            <h3>Результати в реальному часі</h3>
+            <span class="badge" id="totalResponsesBadge">0 голосів</span>
           </div>
-          <p class="muted small">Дані оновлюються автоматично з репозиторію та локальної сесії.</p>
+          <p class="muted small">Зведена статистика за всіма заповненими анкетами.</p>
 
           <div id="surveyStatsContainer" class="stats-bars"></div>
 
           <div class="recent-artists-box">
-            <h4>Згадані виконавці респондентами:</h4>
+            <div class="mono-label" style="margin-bottom: 10px;">АРТИСТИ, ЯКИХ НАЗИВАЮТЬ СЛУХАЧІ</div>
             <div id="artistsCloud" class="tags-cloud"></div>
           </div>
         </div>
@@ -282,10 +292,10 @@
     <section id="adminView" class="view-section hidden">
       <!-- Login Box -->
       <div id="adminLoginCard" class="card admin-login-card">
-        <span class="pill">Авторизація адміністратора</span>
-        <h2>Вхід у панель керування</h2>
+        <div class="mono-label section-kicker">ЗАКРИТИЙ РОЗДІЛ</div>
+        <h2>Вхід для редакції</h2>
         <p class="muted" style="margin-bottom: 18px;">
-          Введіть логін та пароль адміністратора проєкту <b>UA Music Lab</b>, щоб створювати сторінки, публікації або керувати відгуками.
+          Авторизуйтеся, щоб публікувати статті, створювати нові розділи меню та модерувати відгуки.
         </p>
 
         <form onsubmit="handleAdminLogin(event)">
@@ -303,17 +313,17 @@
         <div id="loginErrorMsg" class="alert alert-error hidden"></div>
 
         <div id="tokenSetupBox" class="help-box hidden" style="margin-top: 20px;">
-          <strong style="color: var(--accent-primary);">Первинне підключення GitHub (один раз для всіх пристроїв):</strong>
+          <strong style="color: var(--accent-primary);">Первинне підключення сховища контенту:</strong>
           <p class="small" style="margin-top: 6px; margin-bottom: 12px;">
-            Вставте ваш GitHub Token нижче — система зашифрує його вашим паролем і автоматично збереже ключ у файлі <code>data/auth.json</code> вашого репозиторію.
+            Вкажіть параметри підключення один раз — ключ буде зашифровано вашим паролем.
           </p>
           <form onsubmit="setupEncryptedToken(event)">
             <div class="form-group">
-              <label>GitHub Username (власник репозиторію):</label>
-              <input type="text" id="setupOwner" placeholder="Ваш нікнейм на GitHub" required />
+              <label>Власник сховища (Username):</label>
+              <input type="text" id="setupOwner" placeholder="Ваш нікнейм" required />
             </div>
             <div class="form-group">
-              <label>Назва репозиторію:</label>
+              <label>Назва проєкту:</label>
               <input type="text" id="setupRepo" value="ukraine_music" required />
             </div>
             <div class="form-group">
@@ -321,10 +331,10 @@
               <input type="text" id="setupBranch" value="main" required />
             </div>
             <div class="form-group">
-              <label>GitHub Personal Access Token:</label>
-              <input type="password" id="setupToken" placeholder="github_pat_... або ghp_..." required />
+              <label>Ключ доступу (Token):</label>
+              <input type="password" id="setupToken" placeholder="Вставте токен доступу" required />
             </div>
-            <button type="submit" id="setupBtn" class="btn btn-primary btn-full">Зашифрувати токен і зберегти в GitHub</button>
+            <button type="submit" id="setupBtn" class="btn btn-primary btn-full">Зберегти підключення</button>
           </form>
         </div>
       </div>
@@ -333,86 +343,86 @@
       <div id="adminDashboard" class="hidden">
         <div class="admin-topbar card">
           <div>
-            <span class="badge badge-green">● Авторизовано: Music Lab</span>
-            <h3 id="connectedRepoLabel" style="margin-top: 6px;">ukraine_music</h3>
+            <span class="badge badge-green">● Режим редактора активний</span>
+            <h3 id="connectedRepoLabel" style="margin-top: 6px;">Керування контентом</h3>
           </div>
           <div class="admin-topbar-actions">
-            <button class="btn btn-secondary" onclick="syncFromGithub()">Оновити з GitHub</button>
+            <button class="btn btn-secondary" onclick="syncFromGithub()">Синхронізувати</button>
             <button class="btn btn-danger" onclick="logoutGithub()">Вийти</button>
           </div>
         </div>
 
         <!-- Admin Mode Switcher -->
         <div class="admin-subtabs">
-          <button id="subTabPostsBtn" class="btn btn-primary" onclick="switchAdminSubTab('posts')">Публікації у блозі</button>
-          <button id="subTabPagesBtn" class="btn btn-secondary" onclick="switchAdminSubTab('pages')">Сторінки та меню сайту</button>
-          <button id="subTabFeedbacksBtn" class="btn btn-secondary" onclick="switchAdminSubTab('feedbacks')">Відгуки про платформу</button>
+          <button id="subTabPostsBtn" class="btn btn-primary" onclick="switchAdminSubTab('posts')">Публікації</button>
+          <button id="subTabPagesBtn" class="btn btn-secondary" onclick="switchAdminSubTab('pages')">Сторінки меню</button>
+          <button id="subTabFeedbacksBtn" class="btn btn-secondary" onclick="switchAdminSubTab('feedbacks')">Відгуки читачів</button>
         </div>
 
         <!-- SUBTAB 1: POSTS -->
         <div id="adminPostsPanel" class="admin-grid">
           <div class="card">
-            <h3>Додати нову публікацію в блоґ</h3>
-            <p class="muted small">Зображення файлом автоматично стискається та завантажується у папку <code>images/</code> вашого GitHub.</p>
+            <h3>Нова публікація</h3>
+            <p class="muted small">Зображення з пристрою автоматично оптимізуються перед публікацією.</p>
 
             <form id="newPostForm" onsubmit="publishPostToGithub(event)">
               <div class="form-group">
-                <label>Розділ / категорія матеріалу:</label>
+                <label>Рубрика:</label>
                 <select id="postCategory" required>
-                  <option value="bands">Гурти та виконавці</option>
-                  <option value="platforms">Платформи та алгоритми</option>
-                  <option value="research">Аналітика та тренди</option>
+                  <option value="bands">Сцена та гурти</option>
+                  <option value="platforms">Стрімінги та алгоритми</option>
+                  <option value="research">Аналітика ринку</option>
                 </select>
               </div>
 
               <div class="form-group">
-                <label>Заголовок статті:</label>
-                <input type="text" id="postTitle" placeholder="Наприклад: Феномен гуртів нової хвилі: SadSvit та Schmalgauzen" required />
+                <label>Заголовок:</label>
+                <input type="text" id="postTitle" placeholder="Наприклад: Як український постпанк підкорив європейські плейлисти" required />
               </div>
 
               <div class="form-group">
-                <label>Зображення / обкладинка посту (необов'язково):</label>
+                <label>Обкладинка матеріалу (необов'язково):</label>
                 <div class="image-input-box">
-                  <input type="url" id="postImageUrl" placeholder="Вставте посилання на зображення (https://...)" oninput="handleImageUrlPreview('post')" />
-                  <div class="muted small" style="margin: 8px 0; text-align: center;">— або оберіть файл із пристрою (JPG, PNG, WebP) —</div>
+                  <input type="url" id="postImageUrl" placeholder="Посилання на фото (https://...)" oninput="handleImageUrlPreview('post')" />
+                  <div class="muted small" style="margin: 8px 0; text-align: center;">— або завантажте файл із комп'ютера чи телефона —</div>
                   <input type="file" id="postImageFile" accept="image/*" onchange="handleImageFileSelect(event, 'post')" />
                   <div id="postImagePreviewBox" class="image-preview-wrap hidden">
                     <img id="postImagePreviewImg" src="" alt="Попередній перегляд" />
-                    <button type="button" class="btn btn-danger clear-img-btn" onclick="clearSelectedImage('post')">Прибрати зображення</button>
+                    <button type="button" class="btn btn-danger clear-img-btn" onclick="clearSelectedImage('post')">Прибрати фото</button>
                   </div>
                 </div>
               </div>
 
               <div class="form-group">
-                <label>Короткий опис (анонс для картки):</label>
-                <textarea id="postExcerpt" rows="2" placeholder="1-2 речення про суть матеріалу..." required></textarea>
+                <label>Короткий лід (анонс у стрічці):</label>
+                <textarea id="postExcerpt" rows="2" placeholder="1–2 речення, що зацікавлять читача..." required></textarea>
               </div>
 
               <div class="form-group">
-                <label>Посилання на YouTube відео або кліп (необов'язково):</label>
+                <label>Відео з YouTube (необов'язково):</label>
                 <input type="url" id="postYoutube" placeholder="https://www.youtube.com/watch?v=..." />
               </div>
 
               <div class="form-group">
                 <label>Теги (через кому):</label>
-                <input type="text" id="postTags" placeholder="YouTube Shorts, інді-поп, 2026, алгоритми" />
+                <input type="text" id="postTags" placeholder="інді, чарти, YouTube, 2026" />
               </div>
 
               <div class="form-group">
-                <label>Основний текст публікації (підтримує абзаци):</label>
-                <textarea id="postContent" rows="8" placeholder="Напишіть детальний розбір гурту, платформи або стратегії просування..." required></textarea>
+                <label>Текст статті:</label>
+                <textarea id="postContent" rows="8" placeholder="Основний текст матеріалу..." required></textarea>
               </div>
 
               <button type="submit" id="publishBtn" class="btn btn-primary btn-full">
-                Опублікувати та зберегти в GitHub
+                Опублікувати матеріал
               </button>
             </form>
             <div id="publishStatus" class="alert hidden" style="margin-top: 12px;"></div>
           </div>
 
           <div class="card">
-            <h3>Керування публікаціями</h3>
-            <p class="muted small">Ви можете видалити застарілі пости — зміни також збережуться комітом у репозиторій.</p>
+            <h3>Усі публікації</h3>
+            <p class="muted small">Видалення миттєво прибирає запис зі стрічки.</p>
             <div id="adminPostsList" class="admin-posts-list"></div>
           </div>
         </div>
@@ -420,30 +430,30 @@
         <!-- SUBTAB 2: CUSTOM PAGES -->
         <div id="adminPagesPanel" class="admin-grid hidden">
           <div class="card">
-            <h3>Створити нову сторінку (вкладку меню)</h3>
-            <p class="muted small">Нова сторінка автоматично з'явиться у верхньому меню сайту та збережеться у <code>data/pages.json</code>.</p>
+            <h3>Нова сторінка в меню</h3>
+            <p class="muted small">З'явиться у верхній навігації одразу після збереження.</p>
 
             <form id="newPageForm" onsubmit="createPageToGithub(event)">
               <div class="form-group">
-                <label>Назва кнопки у верхньому меню (коротко):</label>
-                <input type="text" id="pageMenuTitle" placeholder="Наприклад: Чарти 2022–2026 або Методика" required />
+                <label>Назва в меню (коротко):</label>
+                <input type="text" id="pageMenuTitle" placeholder="Наприклад: Чарти 2026 або Інтерв'ю" required />
               </div>
 
               <div class="form-group">
-                <label>Повний заголовок сторінки:</label>
-                <input type="text" id="pageFullTitle" placeholder="Наприклад: Динаміка українських чартів YouTube у 2022–2026 роках" required />
+                <label>Заголовок сторінки:</label>
+                <input type="text" id="pageFullTitle" placeholder="Повний заголовок розділу" required />
               </div>
 
               <div class="form-group">
-                <label>Підзаголовок / короткий опис сторінки:</label>
-                <input type="text" id="pageSubtitle" placeholder="Аналіз мовного співвідношення та змін музичних уподобань" />
+                <label>Підзаголовок:</label>
+                <input type="text" id="pageSubtitle" placeholder="Коротке пояснення теми розділу" />
               </div>
 
               <div class="form-group">
-                <label>Банер / графік для сторінки (необов'язково):</label>
+                <label>Головне зображення сторінки (необов'язково):</label>
                 <div class="image-input-box">
-                  <input type="url" id="pageImageUrl" placeholder="Вставте посилання на зображення або графік (https://...)" oninput="handleImageUrlPreview('page')" />
-                  <div class="muted small" style="margin: 8px 0; text-align: center;">— або завантажте файл із пристрою (JPG, PNG, WebP) —</div>
+                  <input type="url" id="pageImageUrl" placeholder="Посилання на зображення (https://...)" oninput="handleImageUrlPreview('page')" />
+                  <div class="muted small" style="margin: 8px 0; text-align: center;">— або завантажте файл із пристрою —</div>
                   <input type="file" id="pageImageFile" accept="image/*" onchange="handleImageFileSelect(event, 'page')" />
                   <div id="pageImagePreviewBox" class="image-preview-wrap hidden">
                     <img id="pageImagePreviewImg" src="" alt="Попередній перегляд" />
@@ -453,32 +463,32 @@
               </div>
 
               <div class="form-group">
-                <label>Посилання на YouTube відео для цієї сторінки (необов'язково):</label>
+                <label>Відео з YouTube для сторінки (необов'язково):</label>
                 <input type="url" id="pageYoutube" placeholder="https://www.youtube.com/watch?v=..." />
               </div>
 
               <div class="form-group">
-                <label>Основний вміст сторінки (підтримує абзаци):</label>
-                <textarea id="pageContent" rows="9" placeholder="Введіть текст розділу, аналітику, табличні висновки або опис дослідження..." required></textarea>
+                <label>Текст сторінки:</label>
+                <textarea id="pageContent" rows="9" placeholder="Вміст сторінки..." required></textarea>
               </div>
 
               <div class="form-group">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                   <input type="checkbox" id="pageAllowPosts" checked style="width: auto;" />
-                  Дозволити прикріплювати окремі пости-картки до цієї сторінки
+                  Дозволити додавати картки публікацій у цей розділ
                 </label>
               </div>
 
               <button type="submit" id="createPageBtn" class="btn btn-primary btn-full">
-                Створити сторінку та зберегти в GitHub
+                Створити сторінку
               </button>
             </form>
             <div id="pageStatus" class="alert hidden" style="margin-top: 12px;"></div>
           </div>
 
           <div class="card">
-            <h3>Створені сторінки сайту</h3>
-            <p class="muted small">Ці сторінки відображаються у навігаційному меню для всіх відвідувачів.</p>
+            <h3>Активні сторінки меню</h3>
+            <p class="muted small">Додаткові розділи верхньої панелі.</p>
             <div id="adminPagesList" class="admin-posts-list"></div>
           </div>
         </div>
@@ -486,8 +496,8 @@
         <!-- SUBTAB 3: PLATFORM FEEDBACKS -->
         <div id="adminFeedbacksPanel" class="hidden">
           <div class="card">
-            <h3>Відгуки користувачів про платформу UA Music Lab</h3>
-            <p class="muted small" style="margin-bottom: 16px;">Усі відгуки зберігаються у <code>data/feedback.json</code> (якщо ви авторизовані) та доступні для перегляду або модерації.</p>
+            <h3>Відгуки відвідувачів</h3>
+            <p class="muted small" style="margin-bottom: 16px;">Перегляд та модерація коментарів про роботу платформи.</p>
             <div id="adminFeedbacksList" class="admin-posts-list"></div>
           </div>
         </div>
@@ -497,10 +507,12 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>© 2026 UA Music Lab • Практичний вебпроєкт до науково-дослідницької роботи</div>
+      <div class="footer-brand">
+        <strong>ХВИЛЯ</strong>
+        <span class="muted">• Український музичний журнал та аналітика індустрії, 2026</span>
+      </div>
       <div class="footer-right">
         <button class="btn-link" onclick="openFeedbackModal()">Залишити відгук про платформу</button>
-        <span class="muted small">• GitHub Pages</span>
       </div>
     </div>
   </footer>
