@@ -1,20 +1,47 @@
 [
   {
-    "id": "srv_1796552549498",
-    "date": "2026-12-06",
-    "age": "До 15 років",
+    "id": "srv_1",
+    "date": "2026-11-15",
+    "age": "19–25 років",
     "platform": "YouTube / YouTube Music",
     "discovery": "YouTube Shorts / TikTok",
-    "share": "50–80% (більшість)",
-    "favoriteArtists": "Казка"
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "SadSvit, Schmalgauzen"
   },
   {
-    "id": "srv_1796629175517",
-    "date": "2026-12-07",
+    "id": "srv_2",
+    "date": "2026-11-18",
     "age": "26–40 років",
+    "platform": "Spotify",
+    "discovery": "Алгоритмічні рекомендації та мікси",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "ONUKA, ДахаБраха, Zwyntar"
+  },
+  {
+    "id": "srv_3",
+    "date": "2026-11-21",
+    "age": "15–18 років",
     "platform": "YouTube / YouTube Music",
     "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "SadSvit, Курган & Agregat"
+  },
+  {
+    "id": "srv_4",
+    "date": "2026-11-25",
+    "age": "19–25 років",
+    "platform": "Apple Music",
+    "discovery": "Поради друзів та соцмережі",
     "share": "50–80% (більшість)",
-    "favoriteArtists": "Адам, Скрябін, Тінь сонця, Козак Сістем"
+    "favoriteArtists": "Schmalgauzen, Zwyntar"
+  },
+  {
+    "id": "srv_5",
+    "date": "2026-12-02",
+    "age": "26–40 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "Цільовий пошук / чарти",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "Курган & Agregat, ONUKA"
   }
 ]

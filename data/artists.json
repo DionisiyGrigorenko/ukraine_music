@@ -1,0 +1,80 @@
+[
+  {
+    "id": "artist_sadsvit",
+    "name": "SadSvit",
+    "genre": "Постпанк / Дарквейв",
+    "city": "Івано-Франківськ",
+    "imageUrl": "",
+    "topTrack": "Касета / Силуети",
+    "relatedPostId": "post_sadsvit_phenomenon",
+    "bio": "Один із головних голосів українського постпанку нової хвилі. Меланхолійні синтезатори, мінімалістичний біт та вірусний успіх треків «Касета» і «Силуети» вивели виконавця в топи європейських та українських чартів.",
+    "spotifyUrl": "https://open.spotify.com/search/SadSvit",
+    "youtubeUrl": "https://www.youtube.com/results?search_query=SadSvit",
+    "instagramUrl": ""
+  },
+  {
+    "id": "artist_schmalgauzen",
+    "name": "Schmalgauzen",
+    "genre": "Інді / Альтернатива",
+    "city": "Київ",
+    "imageUrl": "",
+    "topTrack": "Твої руки / Весна",
+    "relatedPostId": "post_schmalgauzen_theatre",
+    "bio": "Театрально-музичний гурт, що поєднує кабаре, інді-рок та драматичну акторську подачу. Їхні живі виступи збирають солд-аути по всій країні завдяки унікальній сценічній естетиці.",
+    "spotifyUrl": "https://open.spotify.com/search/Schmalgauzen",
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Schmalgauzen",
+    "instagramUrl": ""
+  },
+  {
+    "id": "artist_dakhabrakha",
+    "name": "ДахаБраха",
+    "genre": "Фолк / Етно",
+    "city": "Київ",
+    "imageUrl": "",
+    "topTrack": "Весна / Шо з-под дуба",
+    "relatedPostId": "post_dakhabrakha_global",
+    "bio": "Етно-хаос квартет, який відкрив український автентичний фольклор світовим фестивалям від Glastonbury до KEXP. Потужний багатоголосий вокал у поєднанні з перкусією та віолончеллю.",
+    "spotifyUrl": "https://open.spotify.com/search/DakhaBrakha",
+    "youtubeUrl": "https://www.youtube.com/results?search_query=DakhaBrakha",
+    "instagramUrl": ""
+  },
+  {
+    "id": "artist_zwyntar",
+    "name": "Zwyntar",
+    "genre": "Інді / Альтернатива",
+    "city": "Київ",
+    "imageUrl": "",
+    "topTrack": "Мексиканець / Ти не боїшся",
+    "relatedPostId": "post_zwyntar_dark_country",
+    "bio": "Київський гурт, що грає дарк-кантрі з українським характером. Акустичні банджо, контрабас, чорний гумор та готичні історії створюють впізнаваний кінематографічний саунд.",
+    "spotifyUrl": "https://open.spotify.com/search/Zwyntar",
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Zwyntar",
+    "instagramUrl": ""
+  },
+  {
+    "id": "artist_kurgan_agregat",
+    "name": "Курган & Agregat",
+    "genre": "Реп / Хіп-хоп",
+    "city": "Харків",
+    "imageUrl": "",
+    "topTrack": "Уходиш / Кровавий кулак",
+    "relatedPostId": "post_kurgan_agregat",
+    "bio": "Харківський хіп-хоп проєкт, який перетворив слобожанський суржик та щиру самоіронію на культурний феномен і один із найпотужніших волонтерських рушіїв української сцени.",
+    "spotifyUrl": "https://open.spotify.com/search/Kurgan+Agregat",
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Курган+Agregat",
+    "instagramUrl": ""
+  },
+  {
+    "id": "artist_onuka",
+    "name": "ONUKA",
+    "genre": "Поп / Електроніка",
+    "city": "Київ",
+    "imageUrl": "",
+    "topTrack": "ZENIT / PEREMOHA",
+    "relatedPostId": "post_onuka_folk_electronics",
+    "bio": "Електронно-фольклорний проєкт Нати Жижченко, де сучасний електронний саунд органічно поєднується з бандурою, сопілкою, трембітою та глибокою візуальною символікою.",
+    "spotifyUrl": "https://open.spotify.com/search/ONUKA",
+    "youtubeUrl": "https://www.youtube.com/results?search_query=ONUKA",
+    "instagramUrl": ""
+  }
+]
