@@ -28,6 +28,7 @@
 
       <nav class="nav-links" id="navLinks">
         <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">Стрічка</button>
+        <button class="nav-btn" data-tab="artists" onclick="switchTab('artists')">Артисти</button>
         <button class="nav-btn" data-tab="bands" onclick="switchTab('bands')">Сцена та гурти</button>
         <span id="customNavLinks" style="display: contents;"></span>
         <button class="nav-btn" data-tab="survey" onclick="switchTab('survey')">Опитування слухачів</button>
@@ -113,7 +114,8 @@
         </p>
         <div class="hero-actions">
           <button class="btn btn-primary" onclick="switchTab('survey')">Взяти участь в опитуванні</button>
-          <button class="btn btn-secondary" onclick="switchTab('bands')">Читати про гурти</button>
+          <button class="btn btn-secondary" onclick="switchTab('artists')">Каталог артистів</button>
+          <button class="btn btn-ghost" onclick="switchTab('bands')">Читати розбори</button>
           <button class="btn btn-ghost" onclick="openFeedbackModal()">Залишити відгук</button>
         </div>
       </div>
@@ -167,6 +169,29 @@
       <div id="postsGrid" class="posts-grid"></div>
     </section>
 
+
+    <!-- ARTISTS DIRECTORY VIEW -->
+    <section id="artistsView" class="view-section hidden">
+      <div class="section-header">
+        <div>
+          <div class="mono-label section-kicker">БАЗА УКРАЇНСЬКОЇ СЦЕНИ</div>
+          <h2>Каталог артистів</h2>
+          <p class="muted">Виконавці нової хвилі, інді-гурти, електроніка та хіп-хоп за жанрами й містами</p>
+        </div>
+        <div class="artists-filters-wrap">
+          <select id="artistCityFilter" onchange="renderArtists()" aria-label="Фільтр за містом">
+            <option value="">Усі міста</option>
+          </select>
+          <div class="search-box">
+            <input type="text" id="artistSearchInput" placeholder="Пошук артиста, треку чи тегу..." oninput="renderArtists()" />
+          </div>
+        </div>
+      </div>
+
+      <div id="artistGenreBar" class="tag-filter-bar"></div>
+      <div id="artistsGrid" class="posts-grid"></div>
+    </section>
+
     <!-- CUSTOM PAGE VIEW -->
     <section id="customPageView" class="view-section hidden">
       <div class="card custom-page-card" style="margin-bottom: 28px;">
@@ -197,6 +222,15 @@
       <div class="modal-card">
         <button class="modal-close" onclick="closePostModal()">✕</button>
         <div id="modalBody"></div>
+      </div>
+    </div>
+
+
+    <!-- SINGLE ARTIST MODAL -->
+    <div id="artistModal" class="modal hidden" onclick="closeModalOnBackdrop(event, 'artistModal')">
+      <div class="modal-card">
+        <button class="modal-close" onclick="closeArtistModal()">✕</button>
+        <div id="artistModalBody"></div>
       </div>
     </div>
 
@@ -321,7 +355,15 @@
             <h3>Результати в реальному часі</h3>
             <span class="badge" id="totalResponsesBadge">0 голосів</span>
           </div>
-          <p class="muted small">Зведена статистика за всіма заповненими анкетами.</p>
+          <p class="muted small">Натисніть на будь-який показник нижче, щоб відфільтрувати статистику за цією групою слухачів.</p>
+
+          <div id="surveyCrossFilterBanner" class="cross-filter-banner hidden">
+            <div>
+              <span class="mono-label" style="color: var(--accent-primary);">АКТИВНИЙ ЗРІЗ:</span>
+              <strong id="surveyCrossFilterLabel" class="small" style="margin-left: 6px;"></strong>
+            </div>
+            <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="clearSurveyCrossFilter()">Скинути фільтр ✕</button>
+          </div>
 
           <div id="surveyStatsContainer" class="stats-bars"></div>
 
@@ -400,6 +442,7 @@
         <!-- Admin Mode Switcher -->
         <div class="admin-subtabs">
           <button id="subTabPostsBtn" class="btn btn-primary" onclick="switchAdminSubTab('posts')">Публікації</button>
+          <button id="subTabArtistsBtn" class="btn btn-secondary" onclick="switchAdminSubTab('artists')">Артисти</button>
           <button id="subTabPagesBtn" class="btn btn-secondary" onclick="switchAdminSubTab('pages')">Сторінки меню</button>
           <button id="subTabFeedbacksBtn" class="btn btn-secondary" onclick="switchAdminSubTab('feedbacks')">Відгуки читачів</button>
         </div>
@@ -407,10 +450,14 @@
         <!-- SUBTAB 1: POSTS -->
         <div id="adminPostsPanel" class="admin-grid">
           <div class="card">
-            <h3>Нова публікація</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h3 id="postFormHeading">Нова публікація</h3>
+              <button type="button" id="cancelEditPostBtn" class="btn btn-secondary hidden" style="padding: 5px 10px; font-size: 12px;" onclick="cancelEditPost()">Скасувати редагування</button>
+            </div>
             <p class="muted small">Зображення з пристрою автоматично оптимізуються перед публікацією.</p>
 
             <form id="newPostForm" onsubmit="publishPostToGithub(event)">
+              <input type="hidden" id="editingPostId" value="" />
               <div class="form-group">
                 <label>Рубрика:</label>
                 <select id="postCategory" required>
@@ -471,13 +518,103 @@
           </div>
         </div>
 
+        <!-- SUBTAB 1.5: ARTISTS CATALOG -->
+        <div id="adminArtistsPanel" class="admin-grid hidden">
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h3 id="artistFormHeading">Додати артиста в каталог</h3>
+              <button type="button" id="cancelEditArtistBtn" class="btn btn-secondary hidden" style="padding: 5px 10px; font-size: 12px;" onclick="cancelEditArtist()">Скасувати редагування</button>
+            </div>
+            <p class="muted small">Картка з'явиться у розділі «Артисти» з фільтрацією за жанром і містом.</p>
+
+            <form id="newArtistForm" onsubmit="saveArtistToGithub(event)">
+              <input type="hidden" id="editingArtistId" value="" />
+
+              <div class="form-group">
+                <label>Ім'я артиста або назва гурту:</label>
+                <input type="text" id="artistName" placeholder="Наприклад: SadSvit або Schmalgauzen" required />
+              </div>
+
+              <div class="form-group">
+                <label>Основний жанр:</label>
+                <select id="artistGenre" required>
+                  <option value="Інді / Альтернатива">Інді / Альтернатива</option>
+                  <option value="Постпанк / Дарквейв">Постпанк / Дарквейв</option>
+                  <option value="Поп / Електроніка">Поп / Електроніка</option>
+                  <option value="Реп / Хіп-хоп">Реп / Хіп-хоп</option>
+                  <option value="Фолк / Етно">Фолк / Етно</option>
+                  <option value="Рок / Метал">Рок / Метал</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Місто / сцена:</label>
+                <input type="text" id="artistCity" placeholder="Київ, Львів, Івано-Франківськ, Харків..." required />
+              </div>
+
+              <div class="form-group">
+                <label>Фото / обкладинка артиста (необов'язково):</label>
+                <div class="image-input-box">
+                  <input type="url" id="artistImageUrl" placeholder="Посилання на фото (https://...)" oninput="handleImageUrlPreview('artist')" />
+                  <div class="muted small" style="margin: 8px 0; text-align: center;">— або завантажте файл із пристрою —</div>
+                  <input type="file" id="artistImageFile" accept="image/*" onchange="handleImageFileSelect(event, 'artist')" />
+                  <div id="artistImagePreviewBox" class="image-preview-wrap hidden">
+                    <img id="artistImagePreviewImg" src="" alt="Попередній перегляд" />
+                    <button type="button" class="btn btn-danger clear-img-btn" onclick="clearSelectedImage('artist')">Прибрати фото</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Знаковий трек або альбом:</label>
+                <input type="text" id="artistTopTrack" placeholder="Наприклад: Касета / Силуети" required />
+              </div>
+
+              <div class="form-group">
+                <label>Короткий опис проєкту:</label>
+                <textarea id="artistBio" rows="4" placeholder="Стиль звучання, історія гурту, чим відомий..." required></textarea>
+              </div>
+
+              <div class="form-group">
+                <label>Посилання на Spotify (необов'язково):</label>
+                <input type="url" id="artistSpotifyUrl" placeholder="https://open.spotify.com/artist/..." />
+              </div>
+
+              <div class="form-group">
+                <label>Посилання на YouTube / кліп (необов'язково):</label>
+                <input type="url" id="artistYoutubeUrl" placeholder="https://www.youtube.com/..." />
+              </div>
+
+              <div class="form-group">
+                <label>Instagram або соцмережі (необов'язково):</label>
+                <input type="url" id="artistInstagramUrl" placeholder="https://www.instagram.com/..." />
+              </div>
+
+              <button type="submit" id="saveArtistBtn" class="btn btn-primary btn-full">
+                Зберегти артиста
+              </button>
+            </form>
+            <div id="artistStatus" class="alert hidden" style="margin-top: 12px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>Артисти в каталозі</h3>
+            <p class="muted small">Натисніть «Редагувати», щоб оновити картку виконавця.</p>
+            <div id="adminArtistsList" class="admin-posts-list"></div>
+          </div>
+        </div>
+
         <!-- SUBTAB 2: CUSTOM PAGES -->
         <div id="adminPagesPanel" class="admin-grid hidden">
           <div class="card">
-            <h3>Нова сторінка в меню</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h3 id="pageFormHeading">Нова сторінка в меню</h3>
+              <button type="button" id="cancelEditPageBtn" class="btn btn-secondary hidden" style="padding: 5px 10px; font-size: 12px;" onclick="cancelEditPage()">Скасувати редагування</button>
+            </div>
             <p class="muted small">З'явиться у верхній навігації одразу після збереження.</p>
 
             <form id="newPageForm" onsubmit="createPageToGithub(event)">
+              <input type="hidden" id="editingPageId" value="" />
               <div class="form-group">
                 <label>Назва в меню (коротко):</label>
                 <input type="text" id="pageMenuTitle" placeholder="Наприклад: Чарти 2026 або Інтерв'ю" required />

@@ -5,6 +5,40 @@ const ADMIN_PASS_HASH = 'fb25e1ca518558d67114621accf6c42d946e8bb16ac20a3f3fa289f
 
 let currentTab = 'home';
 let selectedTagFilter = '';
+let showSavedOnly = false;
+let savedPostIds = JSON.parse(localStorage.getItem('ua_music_saved_posts') || '[]');
+let selectedArtistGenre = '';
+let surveyCrossFilter = null;
+
+function isPostSaved(postId) {
+  return savedPostIds.includes(String(postId));
+}
+
+function toggleBookmark(postId, event) {
+  if (event) event.stopPropagation();
+  const idStr = String(postId);
+  if (savedPostIds.includes(idStr)) {
+    savedPostIds = savedPostIds.filter(id => id !== idStr);
+  } else {
+    savedPostIds.push(idStr);
+  }
+  localStorage.setItem('ua_music_saved_posts', JSON.stringify(savedPostIds));
+  renderTagFilterBar();
+  renderPosts();
+
+  const modalBtn = document.getElementById('modalBookmarkBtn');
+  if (modalBtn && modalBtn.dataset.postId === idStr) {
+    const saved = isPostSaved(idStr);
+    modalBtn.classList.toggle('saved', saved);
+    modalBtn.innerHTML = saved ? '★ Збережено' : '☆ Зберегти';
+  }
+}
+
+function toggleSavedFilter() {
+  showSavedOnly = !showSavedOnly;
+  renderTagFilterBar();
+  renderPosts();
+}
 
 function estimateReadTime(text) {
   const words = (text || '').trim().split(/\s+/).filter(Boolean).length;
@@ -47,26 +81,36 @@ function renderTagFilterBar() {
     .slice(0, 8)
     .map(([tag]) => tag);
 
-  if (topTags.length === 0) {
+  const savedCount = savedPostIds.length;
+  const savedChipHtml = `
+    <button type="button" class="filter-chip filter-chip-saved ${showSavedOnly ? 'active' : ''}" onclick="toggleSavedFilter()">
+      ★ Збережені (${savedCount})
+    </button>
+  `;
+
+  if (topTags.length === 0 && savedCount === 0) {
     bar.innerHTML = '';
     return;
   }
 
   bar.innerHTML = `
-    <button type="button" class="filter-chip ${selectedTagFilter === '' ? 'active' : ''}" onclick="setTagFilter('')">Усі теми</button>
+    <button type="button" class="filter-chip ${selectedTagFilter === '' && !showSavedOnly ? 'active' : ''}" onclick="showSavedOnly = false; setTagFilter('')">Усі теми</button>
+    ${savedChipHtml}
     ${topTags.map(tag => `
       <button type="button" class="filter-chip ${selectedTagFilter === tag ? 'active' : ''}" onclick="setTagFilter('${escapeHtml(tag)}')">#${escapeHtml(tag)}</button>
     `).join('')}
   `;
 }
 let postsData = [];
+let artistsData = [];
 let surveyData = [];
 let pagesData = [];
 let feedbackData = [];
 
 const pendingImageFiles = {
   post: null,
-  page: null
+  page: null,
+  artist: null
 };
 
 const BASE_CATEGORY_LABELS = {
@@ -365,6 +409,9 @@ document.addEventListener('keydown', (e) => {
     if (!document.getElementById('postModal')?.classList.contains('hidden')) {
       closePostModal();
     }
+    if (!document.getElementById('artistModal')?.classList.contains('hidden')) {
+      closeArtistModal();
+    }
     if (!document.getElementById('feedbackModal')?.classList.contains('hidden')) {
       closeFeedbackModal();
     }
@@ -386,7 +433,7 @@ function applyRouteFromHash(shouldRestoreScroll = true) {
   isRestoringFromUrl = true;
   const route = getRouteFromHash();
 
-  const validStaticTabs = ['home', 'bands', 'survey', 'admin'];
+  const validStaticTabs = ['home', 'artists', 'bands', 'survey', 'admin'];
   const isCustomPage = pagesData.some(p => p.id === route.tab);
   const targetTab = (validStaticTabs.includes(route.tab) || isCustomPage) ? route.tab : 'home';
 
@@ -417,9 +464,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCustomNavigation();
   updatePostCategorySelect();
   renderPosts();
+  populateArtistCityFilter();
+  renderArtists();
   renderSurveyStats();
   renderFeedbackList();
   renderAdminPostsList();
+  renderAdminArtistsList();
   renderAdminPagesList();
   renderAdminFeedbacksList();
   applyRouteFromHash(true);
@@ -431,6 +481,19 @@ async function loadInitialData() {
     if (postsRes.ok) postsData = await postsRes.json();
   } catch (e) {
     console.warn('Не вдалося завантажити posts.json', e);
+  }
+
+  try {
+    const artistsRes = await fetch('data/artists.json?t=' + Date.now());
+    if (artistsRes.ok) {
+      artistsData = await artistsRes.json();
+    }
+  } catch (e) {
+    console.warn('Файл data/artists.json ще не створений', e);
+  }
+
+  if (!Array.isArray(artistsData) || artistsData.length === 0) {
+    artistsData = getDefaultArtistsCatalog();
   }
 
   try {
@@ -605,11 +668,22 @@ function renderAdminFeedbacksList() {
 
 // ==================== РОБОТА ІЗ ЗОБРАЖЕННЯМИ ====================
 
+function getImageTargetIds(target) {
+  if (target === 'artist') {
+    return { urlId: 'artistImageUrl', fileId: 'artistImageFile', boxId: 'artistImagePreviewBox', imgId: 'artistImagePreviewImg' };
+  }
+  if (target === 'page') {
+    return { urlId: 'pageImageUrl', fileId: 'pageImageFile', boxId: 'pageImagePreviewBox', imgId: 'pageImagePreviewImg' };
+  }
+  return { urlId: 'postImageUrl', fileId: 'postImageFile', boxId: 'postImagePreviewBox', imgId: 'postImagePreviewImg' };
+}
+
 function handleImageUrlPreview(target) {
-  const urlInput = document.getElementById(target === 'post' ? 'postImageUrl' : 'pageImageUrl');
-  const fileInput = document.getElementById(target === 'post' ? 'postImageFile' : 'pageImageFile');
-  const previewBox = document.getElementById(target === 'post' ? 'postImagePreviewBox' : 'pageImagePreviewBox');
-  const previewImg = document.getElementById(target === 'post' ? 'postImagePreviewImg' : 'pageImagePreviewImg');
+  const ids = getImageTargetIds(target);
+  const urlInput = document.getElementById(ids.urlId);
+  const fileInput = document.getElementById(ids.fileId);
+  const previewBox = document.getElementById(ids.boxId);
+  const previewImg = document.getElementById(ids.imgId);
 
   const url = urlInput.value.trim();
   if (url) {
@@ -626,9 +700,10 @@ async function handleImageFileSelect(event, target) {
   const file = event.target.files?.[0];
   if (!file) return;
 
-  const urlInput = document.getElementById(target === 'post' ? 'postImageUrl' : 'pageImageUrl');
-  const previewBox = document.getElementById(target === 'post' ? 'postImagePreviewBox' : 'pageImagePreviewBox');
-  const previewImg = document.getElementById(target === 'post' ? 'postImagePreviewImg' : 'pageImagePreviewImg');
+  const ids = getImageTargetIds(target);
+  const urlInput = document.getElementById(ids.urlId);
+  const previewBox = document.getElementById(ids.boxId);
+  const previewImg = document.getElementById(ids.imgId);
 
   try {
     const compressedDataUrl = await compressImageFile(file, 1400, 0.85);
@@ -650,10 +725,11 @@ async function handleImageFileSelect(event, target) {
 
 function clearSelectedImage(target) {
   pendingImageFiles[target] = null;
-  const urlInput = document.getElementById(target === 'post' ? 'postImageUrl' : 'pageImageUrl');
-  const fileInput = document.getElementById(target === 'post' ? 'postImageFile' : 'pageImageFile');
-  const previewBox = document.getElementById(target === 'post' ? 'postImagePreviewBox' : 'pageImagePreviewBox');
-  const previewImg = document.getElementById(target === 'post' ? 'postImagePreviewImg' : 'pageImagePreviewImg');
+  const ids = getImageTargetIds(target);
+  const urlInput = document.getElementById(ids.urlId);
+  const fileInput = document.getElementById(ids.fileId);
+  const previewBox = document.getElementById(ids.boxId);
+  const previewImg = document.getElementById(ids.imgId);
 
   if (urlInput) urlInput.value = '';
   if (fileInput) fileInput.value = '';
@@ -761,6 +837,7 @@ function switchTab(tab, options = {}) {
 
   const hero = document.getElementById('heroBanner');
   const feedView = document.getElementById('feedView');
+  const artistsView = document.getElementById('artistsView');
   const customPageView = document.getElementById('customPageView');
   const surveyView = document.getElementById('surveyView');
   const adminView = document.getElementById('adminView');
@@ -771,6 +848,7 @@ function switchTab(tab, options = {}) {
     floatingFbBtn.classList.toggle('hidden', tab === 'admin');
   }
   feedView.classList.add('hidden');
+  if (artistsView) artistsView.classList.add('hidden');
   customPageView.classList.add('hidden');
   surveyView.classList.add('hidden');
   adminView.classList.add('hidden');
@@ -788,6 +866,10 @@ function switchTab(tab, options = {}) {
       subEl.textContent = 'Огляди виконавців, історії прориву та робота з аудиторією';
     }
     renderPosts();
+  } else if (tab === 'artists') {
+    if (artistsView) artistsView.classList.remove('hidden');
+    populateArtistCityFilter();
+    renderArtists();
   } else if (tab === 'survey') {
     surveyView.classList.remove('hidden');
     renderSurveyStats();
@@ -844,6 +926,7 @@ function renderPostCardHtml(post) {
   const badgeClass = ['bands', 'platforms', 'research'].includes(post.category)
     ? `cat-${post.category}`
     : 'cat-platforms';
+  const saved = isPostSaved(post.id);
 
   return `
     <article class="post-card" data-post-id="${escapeHtml(String(post.id))}" onclick="openPostModal(this.dataset.postId)">
@@ -851,7 +934,12 @@ function renderPostCardHtml(post) {
         ${post.imageUrl ? `<img src="${escapeHtml(post.imageUrl)}" alt="${escapeHtml(post.title)}" class="post-cover-thumb" loading="lazy" />` : ''}
         <div class="post-meta">
           <span class="cat-badge ${badgeClass}">${escapeHtml(getCategoryLabel(post.category))}</span>
-          <span class="read-time-pill">${post.date} • ${estimateReadTime(post.content)}</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="read-time-pill">${post.date} • ${estimateReadTime(post.content)}</span>
+            <button type="button" class="bookmark-btn ${saved ? 'saved' : ''}" onclick="toggleBookmark('${escapeHtml(String(post.id))}', event)" title="${saved ? 'Прибрати із збереженого' : 'Зберегти статтю'}">
+              ${saved ? '★' : '☆'}
+            </button>
+          </div>
         </div>
         <h3>${escapeHtml(post.title)}</h3>
         <p>${escapeHtml(post.excerpt)}</p>
@@ -870,16 +958,19 @@ function renderPosts() {
 
   const filtered = postsData.filter(post => {
     const matchesTab = currentTab === 'home' || post.category === currentTab;
+    const matchesSaved = !showSavedOnly || isPostSaved(post.id);
     const matchesTag = !selectedTagFilter || (post.tags || []).some(t => t.trim() === selectedTagFilter);
     const matchesQuery = !query ||
       post.title.toLowerCase().includes(query) ||
       post.excerpt.toLowerCase().includes(query) ||
       (post.tags || []).some(t => t.toLowerCase().includes(query));
-    return matchesTab && matchesTag && matchesQuery;
+    return matchesTab && matchesSaved && matchesTag && matchesQuery;
   });
 
   if (filtered.length === 0) {
-    grid.innerHTML = '<div class="card muted">За вашим запитом публікацій поки не знайдено.</div>';
+    grid.innerHTML = showSavedOnly
+      ? '<div class="card muted">У вас поки немає збережених статей. Натисніть зірочку ☆ на будь-якій картці, щоб додати її сюди.</div>'
+      : '<div class="card muted">За вашим запитом публікацій поки не знайдено.</div>';
     return;
   }
 
@@ -899,14 +990,20 @@ function openPostModal(id, options = {}) {
   const badgeClass = ['bands', 'platforms', 'research'].includes(post.category)
     ? `cat-${post.category}`
     : 'cat-platforms';
+  const saved = isPostSaved(post.id);
 
   document.getElementById('modalBody').innerHTML = `
-    <div class="post-meta" style="margin-right: 44px;">
+    <div class="post-meta" style="margin-right: 44px; flex-wrap: wrap;">
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
         <span class="cat-badge ${badgeClass}">${escapeHtml(getCategoryLabel(post.category))}</span>
         <span class="read-time-pill">${post.date} • ${estimateReadTime(post.content)}</span>
       </div>
-      <button type="button" class="share-link-btn" onclick="copyShareUrl()">Поділитися лінком</button>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button type="button" id="modalBookmarkBtn" data-post-id="${escapeHtml(String(post.id))}" class="bookmark-btn ${saved ? 'saved' : ''}" onclick="toggleBookmark('${escapeHtml(String(post.id))}')">
+          ${saved ? '★ Збережено' : '☆ Зберегти'}
+        </button>
+        <button type="button" class="share-link-btn" onclick="copyShareUrl()">Поділитися лінком</button>
+      </div>
     </div>
     <h2 style="font-size: 24px; margin-bottom: 12px;">${escapeHtml(post.title)}</h2>
     <div class="post-tags" style="margin-bottom: 16px;">
@@ -985,17 +1082,55 @@ async function submitSurvey(e) {
   renderSurveyStats();
 }
 
+function toggleSurveyCrossFilter(key, value) {
+  if (surveyCrossFilter && surveyCrossFilter.key === key && surveyCrossFilter.value === value) {
+    surveyCrossFilter = null;
+  } else {
+    surveyCrossFilter = { key, value };
+  }
+  renderSurveyStats();
+}
+
+function clearSurveyCrossFilter() {
+  surveyCrossFilter = null;
+  renderSurveyStats();
+}
+
 function renderSurveyStats() {
-  const total = surveyData.length;
-  document.getElementById('totalResponsesBadge').textContent = `${total} голосів`;
+  const banner = document.getElementById('surveyCrossFilterBanner');
+  const bannerLabel = document.getElementById('surveyCrossFilterLabel');
+
+  const activeData = surveyCrossFilter
+    ? surveyData.filter(item => item[surveyCrossFilter.key] === surveyCrossFilter.value)
+    : surveyData;
+
+  if (banner && bannerLabel) {
+    if (surveyCrossFilter) {
+      banner.classList.remove('hidden');
+      bannerLabel.textContent = `${surveyCrossFilter.value} (${activeData.length} з ${surveyData.length})`;
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  const total = activeData.length;
+  document.getElementById('totalResponsesBadge').textContent = surveyCrossFilter
+    ? `${total} / ${surveyData.length} голосів`
+    : `${total} голосів`;
 
   const container = document.getElementById('surveyStatsContainer');
-  if (total === 0) {
+  if (surveyData.length === 0) {
     container.innerHTML = '<p class="muted">Поки що немає відповідей. Станьте першим респондентом!</p>';
     return;
   }
 
+  if (total === 0) {
+    container.innerHTML = '<p class="muted">За обраним фільтром відповідей не знайдено.</p>';
+    return;
+  }
+
   const metrics = [
+    { key: 'age', title: 'Вікова група слухачів' },
     { key: 'platform', title: 'Основна музична платформа' },
     { key: 'discovery', title: 'Джерело відкриття нових треків' },
     { key: 'share', title: 'Частка україномовної музики в плейлисті' }
@@ -1003,7 +1138,7 @@ function renderSurveyStats() {
 
   container.innerHTML = metrics.map(m => {
     const counts = {};
-    surveyData.forEach(item => {
+    activeData.forEach(item => {
       const val = item[m.key];
       if (val) counts[val] = (counts[val] || 0) + 1;
     });
@@ -1015,10 +1150,15 @@ function renderSurveyStats() {
         <div class="stat-group-title">${m.title}</div>
         ${sorted.map(([label, count]) => {
           const pct = Math.round((count / total) * 100);
+          const isActive = surveyCrossFilter && surveyCrossFilter.key === m.key && surveyCrossFilter.value === label;
           return `
-            <div class="bar-row">
+            <div class="bar-row bar-row-interactive ${isActive ? 'active-filter' : ''}"
+                 data-filter-key="${escapeHtml(m.key)}"
+                 data-filter-val="${escapeHtml(label)}"
+                 onclick="toggleSurveyCrossFilter(this.dataset.filterKey, this.dataset.filterVal)"
+                 title="Натисніть, щоб відфільтрувати статистику за цією групою">
               <div class="bar-label">
-                <span>${escapeHtml(label)}</span>
+                <span>${escapeHtml(label)} ${isActive ? '●' : ''}</span>
                 <span><b>${pct}%</b> (${count})</span>
               </div>
               <div class="bar-track">
@@ -1033,14 +1173,14 @@ function renderSurveyStats() {
 
   const artistsCloud = document.getElementById('artistsCloud');
   const artists = [];
-  surveyData.forEach(s => {
+  activeData.forEach(s => {
     if (s.favoriteArtists) {
       s.favoriteArtists.split(',').map(a => a.trim()).filter(Boolean).forEach(a => artists.push(a));
     }
   });
 
   if (artists.length === 0) {
-    artistsCloud.innerHTML = '<span class="muted small">Ще не вказано виконавців</span>';
+    artistsCloud.innerHTML = '<span class="muted small">У цій вибірці ще не вказано виконавців</span>';
   } else {
     const uniqueArtists = [...new Set(artists)];
     artistsCloud.innerHTML = uniqueArtists.map(a => `<span class="tag">${escapeHtml(a)}</span>`).join('');
@@ -1114,6 +1254,7 @@ function checkAdminStatus() {
     dashboard.classList.remove('hidden');
     document.getElementById('connectedRepoLabel').textContent = 'Керування контентом';
     renderAdminPostsList();
+    renderAdminArtistsList();
     renderAdminPagesList();
     renderAdminFeedbacksList();
   } else {
@@ -1125,18 +1266,22 @@ function checkAdminStatus() {
 
 function switchAdminSubTab(subTab) {
   const postsPanel = document.getElementById('adminPostsPanel');
+  const artistsPanel = document.getElementById('adminArtistsPanel');
   const pagesPanel = document.getElementById('adminPagesPanel');
   const feedbacksPanel = document.getElementById('adminFeedbacksPanel');
 
   const postsBtn = document.getElementById('subTabPostsBtn');
+  const artistsBtn = document.getElementById('subTabArtistsBtn');
   const pagesBtn = document.getElementById('subTabPagesBtn');
   const feedbacksBtn = document.getElementById('subTabFeedbacksBtn');
 
   postsPanel.classList.toggle('hidden', subTab !== 'posts');
+  if (artistsPanel) artistsPanel.classList.toggle('hidden', subTab !== 'artists');
   pagesPanel.classList.toggle('hidden', subTab !== 'pages');
   feedbacksPanel.classList.toggle('hidden', subTab !== 'feedbacks');
 
   postsBtn.className = subTab === 'posts' ? 'btn btn-primary' : 'btn btn-secondary';
+  if (artistsBtn) artistsBtn.className = subTab === 'artists' ? 'btn btn-primary' : 'btn btn-secondary';
   pagesBtn.className = subTab === 'pages' ? 'btn btn-primary' : 'btn btn-secondary';
   feedbacksBtn.className = subTab === 'feedbacks' ? 'btn btn-primary' : 'btn btn-secondary';
 }
@@ -1276,7 +1421,347 @@ async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage
   return await putRes.json();
 }
 
-// ==================== ПОСТИ ТА СТОРІНКИ ====================
+// ==================== КАТАЛОГ АРТИСТІВ ====================
+
+function getDefaultArtistsCatalog() {
+  return [
+    {
+      id: 'artist_sadsvit',
+      name: 'SadSvit',
+      genre: 'Постпанк / Дарквейв',
+      city: 'Івано-Франківськ',
+      topTrack: 'Касета / Силуети',
+      bio: 'Один із головних голосів українського постпанку нової хвилі. Меланхолійні синтезатори, мінімалістичний біт та вірусний успіх треків «Касета» і «Силуети» вивели виконавця в топи європейських та українських чартів.',
+      spotifyUrl: 'https://open.spotify.com/search/SadSvit',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=SadSvit',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_schmalgauzen',
+      name: 'Schmalgauzen',
+      genre: 'Інді / Альтернатива',
+      city: 'Київ',
+      topTrack: 'Твої руки / Весна',
+      bio: 'Театрально-музичний гурт, що поєднує кабаре, інді-рок та драматичну акторську подачу. Їхні живі виступи збирають солд-аути по всій країні завдяки унікальній сценічній естетиці.',
+      spotifyUrl: 'https://open.spotify.com/search/Schmalgauzen',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=Schmalgauzen',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_dakhabrakha',
+      name: 'ДахаБраха',
+      genre: 'Фолк / Етно',
+      city: 'Київ',
+      topTrack: 'Весна / Шо з-под дуба',
+      bio: 'Етно-хаос квартет, який відкрив український автентичний фольклор світовим фестивалям від Glastonbury до KEXP. Потужний багатоголосий вокал у поєднанні з перкусією та віолончеллю.',
+      spotifyUrl: 'https://open.spotify.com/search/DakhaBrakha',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=DakhaBrakha',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_zwyntar',
+      name: 'Zwyntar',
+      genre: 'Інді / Альтернатива',
+      city: 'Київ',
+      topTrack: 'Мексиканець / Ти не боїшся',
+      bio: 'Київський гурт, що грає дарк-кантрі з українським характером. Акустичні банджо, контрабас, чорний гумор та готичні історії створюють впізнаваний кінематографічний саунд.',
+      spotifyUrl: 'https://open.spotify.com/search/Zwyntar',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=Zwyntar',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_kurgan_agregat',
+      name: 'Курган & Agregat',
+      genre: 'Реп / Хіп-хоп',
+      city: 'Харків',
+      topTrack: 'Уходиш / Кровавий кулак',
+      bio: 'Харківський хіп-хоп проєкт, який перетворив слобожанський суржик та щиру самоіронію на культурний феномен і один із найпотужніших волонтерських рушіїв української сцени.',
+      spotifyUrl: 'https://open.spotify.com/search/Kurgan+Agregat',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=Курган+Agregat',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_onuka',
+      name: 'ONUKA',
+      genre: 'Поп / Електроніка',
+      city: 'Київ',
+      topTrack: 'ZENIT / PEREMOHA',
+      bio: 'Електронно-фольклорний проєкт Нати Жижченко, де сучасний електронний саунд органічно поєднується з бандурою, сопілкою, трембітою та глибокою візуальною символікою.',
+      spotifyUrl: 'https://open.spotify.com/search/ONUKA',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=ONUKA',
+      instagramUrl: ''
+    }
+  ];
+}
+
+function setArtistGenreFilter(genre) {
+  selectedArtistGenre = selectedArtistGenre === genre ? '' : genre;
+  renderArtistGenreBar();
+  renderArtists();
+}
+
+function renderArtistGenreBar() {
+  const bar = document.getElementById('artistGenreBar');
+  if (!bar) return;
+
+  const genres = [...new Set(artistsData.map(a => a.genre).filter(Boolean))];
+  bar.innerHTML = `
+    <button type="button" class="filter-chip ${selectedArtistGenre === '' ? 'active' : ''}" onclick="setArtistGenreFilter('')">Усі жанри (${artistsData.length})</button>
+    ${genres.map(g => `
+      <button type="button" class="filter-chip ${selectedArtistGenre === g ? 'active' : ''}" onclick="setArtistGenreFilter('${escapeHtml(g)}')">${escapeHtml(g)}</button>
+    `).join('')}
+  `;
+}
+
+function populateArtistCityFilter() {
+  const select = document.getElementById('artistCityFilter');
+  if (!select) return;
+  const currentVal = select.value;
+  const cities = [...new Set(artistsData.map(a => (a.city || '').trim()).filter(Boolean))].sort();
+  select.innerHTML = '<option value="">Усі міста</option>' +
+    cities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  if (cities.includes(currentVal)) select.value = currentVal;
+}
+
+function renderArtists() {
+  renderArtistGenreBar();
+  const grid = document.getElementById('artistsGrid');
+  if (!grid) return;
+
+  const cityFilter = (document.getElementById('artistCityFilter')?.value || '').trim();
+  const query = (document.getElementById('artistSearchInput')?.value || '').toLowerCase().trim();
+
+  const filtered = artistsData.filter(artist => {
+    const matchesGenre = !selectedArtistGenre || artist.genre === selectedArtistGenre;
+    const matchesCity = !cityFilter || (artist.city || '').trim() === cityFilter;
+    const matchesQuery = !query ||
+      artist.name.toLowerCase().includes(query) ||
+      (artist.genre || '').toLowerCase().includes(query) ||
+      (artist.city || '').toLowerCase().includes(query) ||
+      (artist.topTrack || '').toLowerCase().includes(query) ||
+      (artist.bio || '').toLowerCase().includes(query);
+    return matchesGenre && matchesCity && matchesQuery;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="card muted">За обраними фільтрами артистів поки не знайдено.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(artist => {
+    const initials = (artist.name || 'UA').slice(0, 2).toUpperCase();
+    return `
+      <article class="post-card" onclick="openArtistModal('${escapeHtml(String(artist.id))}')">
+        <div>
+          <div class="artist-card-header">
+            ${artist.imageUrl
+              ? `<img src="${escapeHtml(artist.imageUrl)}" alt="${escapeHtml(artist.name)}" class="artist-avatar" loading="lazy" />`
+              : `<div class="artist-avatar-placeholder">${escapeHtml(initials)}</div>`}
+            <div>
+              <div class="post-meta" style="margin-bottom: 4px; justify-content: flex-start;">
+                <span class="cat-badge cat-bands">${escapeHtml(artist.genre || 'Сцена')}</span>
+                <span class="read-time-pill">📍 ${escapeHtml(artist.city || 'Україна')}</span>
+              </div>
+              <h3 style="margin-bottom: 0;">${escapeHtml(artist.name)}</h3>
+            </div>
+          </div>
+
+          ${artist.topTrack ? `<div class="artist-track-pill"><span>🎵</span><span><b>Хіт / реліз:</b> ${escapeHtml(artist.topTrack)}</span></div>` : ''}
+          <p>${escapeHtml(artist.bio)}</p>
+        </div>
+
+        <div class="artist-links-row" onclick="event.stopPropagation()">
+          ${artist.spotifyUrl ? `<a href="${escapeHtml(artist.spotifyUrl)}" target="_blank" rel="noopener" class="artist-ext-link">Spotify ↗</a>` : ''}
+          ${artist.youtubeUrl ? `<a href="${escapeHtml(artist.youtubeUrl)}" target="_blank" rel="noopener" class="artist-ext-link">YouTube ↗</a>` : ''}
+          ${artist.instagramUrl ? `<a href="${escapeHtml(artist.instagramUrl)}" target="_blank" rel="noopener" class="artist-ext-link">Instagram ↗</a>` : ''}
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function openArtistModal(artistId) {
+  const artist = artistsData.find(a => String(a.id) === String(artistId));
+  if (!artist) return;
+
+  const ytEmbed = getYoutubeEmbedUrl(artist.youtubeUrl);
+  document.getElementById('artistModalBody').innerHTML = `
+    <div class="post-meta" style="margin-right: 44px; justify-content: flex-start; gap: 10px;">
+      <span class="cat-badge cat-bands">${escapeHtml(artist.genre || 'Сцена')}</span>
+      <span class="read-time-pill">📍 ${escapeHtml(artist.city || 'Україна')}</span>
+    </div>
+    <h2 style="font-size: 26px; margin-bottom: 10px;">${escapeHtml(artist.name)}</h2>
+    ${artist.topTrack ? `<div class="artist-track-pill"><span>🎵</span><span><b>Ключовий реліз:</b> ${escapeHtml(artist.topTrack)}</span></div>` : ''}
+    ${artist.imageUrl ? `<img src="${escapeHtml(artist.imageUrl)}" alt="${escapeHtml(artist.name)}" class="article-cover-full" />` : ''}
+    ${ytEmbed ? `<div class="video-embed"><iframe src="${ytEmbed}" allowfullscreen></iframe></div>` : ''}
+    <div class="article-body" style="margin-bottom: 20px;">${escapeHtml(artist.bio)}</div>
+    <div class="artist-links-row">
+      ${artist.spotifyUrl ? `<a href="${escapeHtml(artist.spotifyUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Слухати на Spotify ↗</a>` : ''}
+      ${artist.youtubeUrl ? `<a href="${escapeHtml(artist.youtubeUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Дивитись на YouTube ↗</a>` : ''}
+      ${artist.instagramUrl ? `<a href="${escapeHtml(artist.instagramUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Instagram ↗</a>` : ''}
+    </div>
+  `;
+
+  document.getElementById('artistModal').classList.remove('hidden');
+}
+
+function closeArtistModal() {
+  document.getElementById('artistModal').classList.add('hidden');
+  document.getElementById('artistModalBody').innerHTML = '';
+}
+
+async function saveArtistToGithub(e) {
+  e.preventDefault();
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const btn = document.getElementById('saveArtistBtn');
+  const statusEl = document.getElementById('artistStatus');
+  const editingId = document.getElementById('editingArtistId').value.trim();
+
+  btn.disabled = true;
+  statusEl.classList.add('hidden');
+
+  try {
+    let finalImageUrl = document.getElementById('artistImageUrl').value.trim();
+
+    if (pendingImageFiles.artist) {
+      btn.textContent = 'Завантажуємо фото артиста...';
+      finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.artist, 'artist');
+    }
+
+    btn.textContent = editingId ? 'Оновлюємо картку артиста...' : 'Зберігаємо артиста в каталог...';
+
+    const artistObj = {
+      id: editingId || ('artist_' + Date.now()),
+      name: document.getElementById('artistName').value.trim(),
+      genre: document.getElementById('artistGenre').value,
+      city: document.getElementById('artistCity').value.trim(),
+      imageUrl: finalImageUrl,
+      topTrack: document.getElementById('artistTopTrack').value.trim(),
+      bio: document.getElementById('artistBio').value.trim(),
+      spotifyUrl: document.getElementById('artistSpotifyUrl').value.trim(),
+      youtubeUrl: document.getElementById('artistYoutubeUrl').value.trim(),
+      instagramUrl: document.getElementById('artistInstagramUrl').value.trim()
+    };
+
+    const updatedArtists = editingId
+      ? artistsData.map(a => String(a.id) === editingId ? artistObj : a)
+      : [artistObj, ...artistsData];
+
+    await updateGithubJsonFile(
+      auth,
+      'data/artists.json',
+      updatedArtists,
+      editingId ? `Оновлено артиста в каталозі: ${artistObj.name}` : `Додано артиста в каталог: ${artistObj.name}`
+    );
+
+    artistsData = updatedArtists;
+    cancelEditArtist();
+    populateArtistCityFilter();
+    renderArtists();
+    renderAdminArtistsList();
+
+    statusEl.className = 'alert alert-success';
+    statusEl.textContent = editingId ? 'Картку артиста оновлено.' : 'Артиста додано до каталогу.';
+    statusEl.classList.remove('hidden');
+  } catch (err) {
+    statusEl.className = 'alert alert-error';
+    statusEl.textContent = 'Помилка збереження: ' + err.message;
+    statusEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = document.getElementById('editingArtistId').value ? 'Оновити артиста' : 'Зберегти артиста';
+  }
+}
+
+function startEditArtist(artistId) {
+  const artist = artistsData.find(a => String(a.id) === String(artistId));
+  if (!artist) return;
+
+  document.getElementById('editingArtistId').value = artist.id;
+  document.getElementById('artistName').value = artist.name || '';
+  document.getElementById('artistGenre').value = artist.genre || 'Інді / Альтернатива';
+  document.getElementById('artistCity').value = artist.city || '';
+  document.getElementById('artistImageUrl').value = artist.imageUrl || '';
+  document.getElementById('artistTopTrack').value = artist.topTrack || '';
+  document.getElementById('artistBio').value = artist.bio || '';
+  document.getElementById('artistSpotifyUrl').value = artist.spotifyUrl || '';
+  document.getElementById('artistYoutubeUrl').value = artist.youtubeUrl || '';
+  document.getElementById('artistInstagramUrl').value = artist.instagramUrl || '';
+
+  handleImageUrlPreview('artist');
+  document.getElementById('artistFormHeading').textContent = `Редагування: ${artist.name}`;
+  document.getElementById('saveArtistBtn').textContent = 'Оновити артиста';
+  document.getElementById('cancelEditArtistBtn').classList.remove('hidden');
+  document.getElementById('artistStatus').classList.add('hidden');
+  document.getElementById('adminArtistsPanel')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditArtist() {
+  document.getElementById('editingArtistId').value = '';
+  document.getElementById('newArtistForm').reset();
+  clearSelectedImage('artist');
+  document.getElementById('artistFormHeading').textContent = 'Додати артиста в каталог';
+  document.getElementById('saveArtistBtn').textContent = 'Зберегти артиста';
+  document.getElementById('cancelEditArtistBtn').classList.add('hidden');
+}
+
+async function deleteArtistFromGithub(artistId) {
+  if (!artistId) return;
+  if (!confirm('Видалити цього артиста з каталогу?')) return;
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const targetId = String(artistId);
+  const updatedArtists = artistsData.filter(a => String(a.id) !== targetId);
+
+  try {
+    await updateGithubJsonFile(
+      auth,
+      'data/artists.json',
+      updatedArtists,
+      `Видалено артиста з каталогу (${targetId})`
+    );
+    artistsData = updatedArtists;
+    if (document.getElementById('editingArtistId').value === targetId) {
+      cancelEditArtist();
+    }
+    populateArtistCityFilter();
+    renderArtists();
+    renderAdminArtistsList();
+  } catch (err) {
+    alert('Помилка видалення артиста: ' + err.message);
+  }
+}
+
+function renderAdminArtistsList() {
+  const listEl = document.getElementById('adminArtistsList');
+  if (!listEl) return;
+
+  if (artistsData.length === 0) {
+    listEl.innerHTML = '<p class="muted small">Каталог артистів поки порожній.</p>';
+    return;
+  }
+
+  listEl.innerHTML = artistsData.map((a, idx) => {
+    const safeId = escapeHtml(String(a.id ?? idx));
+    return `
+      <div class="admin-post-item">
+        <div>
+          <div class="admin-post-item-title">${escapeHtml(a.name)}</div>
+          <div class="muted small">${escapeHtml(a.genre || '')} • ${escapeHtml(a.city || '')}</div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-edit" data-artist-id="${safeId}" onclick="startEditArtist(this.dataset.artistId)">Редагувати</button>
+          <button type="button" class="btn btn-danger" data-artist-id="${safeId}" onclick="deleteArtistFromGithub(this.dataset.artistId)">Видалити</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== ПОСТИ ТА СТОРІНКИ (З РЕДАГУВАННЯМ) ====================
 
 async function publishPostToGithub(e) {
   e.preventDefault();
@@ -1285,6 +1770,7 @@ async function publishPostToGithub(e) {
 
   const btn = document.getElementById('publishBtn');
   const statusEl = document.getElementById('publishStatus');
+  const editingId = document.getElementById('editingPostId').value.trim();
 
   btn.disabled = true;
   statusEl.classList.add('hidden');
@@ -1297,10 +1783,12 @@ async function publishPostToGithub(e) {
       finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.post, 'post');
     }
 
-    btn.textContent = 'Зберігаємо статтю в репозиторій...';
+    btn.textContent = editingId ? 'Оновлюємо публікацію...' : 'Зберігаємо статтю в репозиторій...';
 
-    const newPost = {
-      id: 'post_' + Date.now(),
+    const existingPost = editingId ? postsData.find(p => String(p.id) === editingId) : null;
+
+    const postObj = {
+      id: editingId || ('post_' + Date.now()),
       category: document.getElementById('postCategory').value,
       title: document.getElementById('postTitle').value.trim(),
       imageUrl: finalImageUrl,
@@ -1311,26 +1799,27 @@ async function publishPostToGithub(e) {
         .map(t => t.trim())
         .filter(Boolean),
       content: document.getElementById('postContent').value.trim(),
-      date: new Date().toISOString().split('T')[0]
+      date: existingPost?.date || new Date().toISOString().split('T')[0]
     };
 
-    const updatedPosts = [newPost, ...postsData];
+    const updatedPosts = editingId
+      ? postsData.map(p => String(p.id) === editingId ? postObj : p)
+      : [postObj, ...postsData];
 
     await updateGithubJsonFile(
       auth,
       'data/posts.json',
       updatedPosts,
-      `Новий пост у блозі: ${newPost.title}`
+      editingId ? `Оновлено пост: ${postObj.title}` : `Новий пост: ${postObj.title}`
     );
 
     postsData = updatedPosts;
-    document.getElementById('newPostForm').reset();
-    clearSelectedImage('post');
+    cancelEditPost();
     renderPosts();
     renderAdminPostsList();
 
     statusEl.className = 'alert alert-success';
-    statusEl.textContent = 'Матеріал успішно опубліковано.';
+    statusEl.textContent = editingId ? 'Зміни у статті успішно збережено.' : 'Матеріал успішно опубліковано.';
     statusEl.classList.remove('hidden');
   } catch (err) {
     statusEl.className = 'alert alert-error';
@@ -1338,8 +1827,38 @@ async function publishPostToGithub(e) {
     statusEl.classList.remove('hidden');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Опублікувати матеріал';
+    btn.textContent = document.getElementById('editingPostId').value ? 'Зберегти зміни' : 'Опублікувати матеріал';
   }
+}
+
+function startEditPost(postId) {
+  const post = postsData.find(p => String(p.id) === String(postId));
+  if (!post) return;
+
+  document.getElementById('editingPostId').value = post.id;
+  document.getElementById('postCategory').value = post.category || 'bands';
+  document.getElementById('postTitle').value = post.title || '';
+  document.getElementById('postImageUrl').value = post.imageUrl || '';
+  document.getElementById('postExcerpt').value = post.excerpt || '';
+  document.getElementById('postYoutube').value = post.youtubeUrl || '';
+  document.getElementById('postTags').value = (post.tags || []).join(', ');
+  document.getElementById('postContent').value = post.content || '';
+
+  handleImageUrlPreview('post');
+  document.getElementById('postFormHeading').textContent = 'Редагування публікації';
+  document.getElementById('publishBtn').textContent = 'Зберегти зміни';
+  document.getElementById('cancelEditPostBtn').classList.remove('hidden');
+  document.getElementById('publishStatus').classList.add('hidden');
+  document.getElementById('adminPostsPanel')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditPost() {
+  document.getElementById('editingPostId').value = '';
+  document.getElementById('newPostForm').reset();
+  clearSelectedImage('post');
+  document.getElementById('postFormHeading').textContent = 'Нова публікація';
+  document.getElementById('publishBtn').textContent = 'Опублікувати матеріал';
+  document.getElementById('cancelEditPostBtn').classList.add('hidden');
 }
 
 async function deletePostFromGithub(postId) {
@@ -1355,7 +1874,7 @@ async function deletePostFromGithub(postId) {
   const updatedPosts = postsData.filter(p => String(p.id) !== targetId);
 
   if (updatedPosts.length === postsData.length) {
-    alert('Пост із таким ID не знайдено у списку. Спробуйте натиснути «Оновити з GitHub».');
+    alert('Пост із таким ID не знайдено у списку.');
     return;
   }
 
@@ -1367,6 +1886,9 @@ async function deletePostFromGithub(postId) {
       `Видалено публікацію (${targetId})`
     );
     postsData = updatedPosts;
+    if (document.getElementById('editingPostId').value === targetId) {
+      cancelEditPost();
+    }
     renderPosts();
     renderAdminPostsList();
   } catch (err) {
@@ -1391,7 +1913,10 @@ function renderAdminPostsList() {
           <div class="admin-post-item-title">${escapeHtml(p.title)}</div>
           <div class="muted small">${escapeHtml(getCategoryLabel(p.category))} • ${escapeHtml(p.date || '')} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
         </div>
-        <button type="button" class="btn btn-danger" data-post-id="${safeId}" onclick="deletePostFromGithub(this.dataset.postId)">Видалити</button>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-edit" data-post-id="${safeId}" onclick="startEditPost(this.dataset.postId)">Редагувати</button>
+          <button type="button" class="btn btn-danger" data-post-id="${safeId}" onclick="deletePostFromGithub(this.dataset.postId)">Видалити</button>
+        </div>
       </div>
     `;
   }).join('');
@@ -1404,6 +1929,7 @@ async function createPageToGithub(e) {
 
   const btn = document.getElementById('createPageBtn');
   const statusEl = document.getElementById('pageStatus');
+  const editingId = document.getElementById('editingPageId').value.trim();
 
   btn.disabled = true;
   statusEl.classList.add('hidden');
@@ -1416,10 +1942,12 @@ async function createPageToGithub(e) {
       finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.page, 'page');
     }
 
-    btn.textContent = 'Створюємо сторінку та коміт у GitHub...';
+    btn.textContent = editingId ? 'Оновлюємо сторінку...' : 'Створюємо сторінку...';
 
-    const newPage = {
-      id: 'page_' + Date.now(),
+    const existingPage = editingId ? pagesData.find(p => String(p.id) === editingId) : null;
+
+    const pageObj = {
+      id: editingId || ('page_' + Date.now()),
       menuTitle: document.getElementById('pageMenuTitle').value.trim(),
       fullTitle: document.getElementById('pageFullTitle').value.trim(),
       subtitle: document.getElementById('pageSubtitle').value.trim(),
@@ -1427,38 +1955,71 @@ async function createPageToGithub(e) {
       youtubeUrl: document.getElementById('pageYoutube').value.trim(),
       content: document.getElementById('pageContent').value.trim(),
       allowPosts: document.getElementById('pageAllowPosts').checked,
-      date: new Date().toISOString().split('T')[0]
+      date: existingPage?.date || new Date().toISOString().split('T')[0]
     };
 
-    const updatedPages = [...pagesData, newPage];
+    const updatedPages = editingId
+      ? pagesData.map(p => String(p.id) === editingId ? pageObj : p)
+      : [...pagesData, pageObj];
 
     await updateGithubJsonFile(
       auth,
       'data/pages.json',
       updatedPages,
-      `Створено нову сторінку сайту: ${newPage.menuTitle}`
+      editingId ? `Оновлено сторінку сайту: ${pageObj.menuTitle}` : `Створено нову сторінку сайту: ${pageObj.menuTitle}`
     );
 
     pagesData = updatedPages;
-    document.getElementById('newPageForm').reset();
-    document.getElementById('pageAllowPosts').checked = true;
-    clearSelectedImage('page');
+    cancelEditPage();
 
     renderCustomNavigation();
     updatePostCategorySelect();
     renderAdminPagesList();
 
     statusEl.className = 'alert alert-success';
-    statusEl.textContent = `Сторінку «${newPage.menuTitle}» створено! Кнопка вже з'явилася у верхньому меню.`;
+    statusEl.textContent = editingId
+      ? `Сторінку «${pageObj.menuTitle}» оновлено!`
+      : `Сторінку «${pageObj.menuTitle}» створено! Кнопка вже з'явилася у верхньому меню.`;
     statusEl.classList.remove('hidden');
   } catch (err) {
     statusEl.className = 'alert alert-error';
-    statusEl.textContent = 'Помилка створення сторінки: ' + err.message;
+    statusEl.textContent = 'Помилка збереження сторінки: ' + err.message;
     statusEl.classList.remove('hidden');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Створити сторінку';
+    btn.textContent = document.getElementById('editingPageId').value ? 'Зберегти зміни' : 'Створити сторінку';
   }
+}
+
+function startEditPage(pageId) {
+  const page = pagesData.find(p => String(p.id) === String(pageId));
+  if (!page) return;
+
+  document.getElementById('editingPageId').value = page.id;
+  document.getElementById('pageMenuTitle').value = page.menuTitle || '';
+  document.getElementById('pageFullTitle').value = page.fullTitle || '';
+  document.getElementById('pageSubtitle').value = page.subtitle || '';
+  document.getElementById('pageImageUrl').value = page.imageUrl || '';
+  document.getElementById('pageYoutube').value = page.youtubeUrl || '';
+  document.getElementById('pageContent').value = page.content || '';
+  document.getElementById('pageAllowPosts').checked = page.allowPosts !== false;
+
+  handleImageUrlPreview('page');
+  document.getElementById('pageFormHeading').textContent = `Редагування: ${page.menuTitle}`;
+  document.getElementById('createPageBtn').textContent = 'Зберегти зміни';
+  document.getElementById('cancelEditPageBtn').classList.remove('hidden');
+  document.getElementById('pageStatus').classList.add('hidden');
+  document.getElementById('adminPagesPanel')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditPage() {
+  document.getElementById('editingPageId').value = '';
+  document.getElementById('newPageForm').reset();
+  document.getElementById('pageAllowPosts').checked = true;
+  clearSelectedImage('page');
+  document.getElementById('pageFormHeading').textContent = 'Нова сторінка в меню';
+  document.getElementById('createPageBtn').textContent = 'Створити сторінку';
+  document.getElementById('cancelEditPageBtn').classList.add('hidden');
 }
 
 async function deletePageFromGithub(pageId) {
@@ -1478,6 +2039,9 @@ async function deletePageFromGithub(pageId) {
       `Видалено сторінку сайту (${targetId})`
     );
     pagesData = updatedPages;
+    if (document.getElementById('editingPageId').value === targetId) {
+      cancelEditPage();
+    }
     renderCustomNavigation();
     updatePostCategorySelect();
     renderAdminPagesList();
@@ -1503,8 +2067,9 @@ function renderAdminPagesList() {
           <div class="admin-post-item-title">${escapeHtml(p.menuTitle)}</div>
           <div class="muted small">${escapeHtml(p.fullTitle)} • ${escapeHtml(p.date || '')} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
         </div>
-        <div style="display: flex; gap: 6px;">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
           <button type="button" class="btn btn-secondary" data-page-id="${safeId}" onclick="switchTab(this.dataset.pageId)">Відкрити</button>
+          <button type="button" class="btn btn-edit" data-page-id="${safeId}" onclick="startEditPage(this.dataset.pageId)">Редагувати</button>
           <button type="button" class="btn btn-danger" data-page-id="${safeId}" onclick="deletePageFromGithub(this.dataset.pageId)">Видалити</button>
         </div>
       </div>
@@ -1517,9 +2082,12 @@ async function syncFromGithub() {
   renderCustomNavigation();
   updatePostCategorySelect();
   renderPosts();
+  populateArtistCityFilter();
+  renderArtists();
   renderSurveyStats();
   renderFeedbackList();
   renderAdminPostsList();
+  renderAdminArtistsList();
   renderAdminPagesList();
   renderAdminFeedbacksList();
   alert('Дані успішно оновлено!');

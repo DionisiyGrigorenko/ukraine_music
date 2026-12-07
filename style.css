@@ -1500,3 +1500,175 @@ body {
   background-color: transparent !important;
   box-shadow: none !important;
 }
+
+
+/* ==================== ARTISTS DIRECTORY, BOOKMARKS & CROSS-FILTER ==================== */
+.artists-filters-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.artists-filters-wrap select {
+  width: auto;
+  min-width: 170px;
+}
+
+.artist-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.artist-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+  background: var(--bg-input);
+}
+
+.artist-avatar-placeholder {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--accent-primary);
+  font-family: 'Unbounded', sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.artist-track-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-primary);
+  margin-bottom: 14px;
+}
+
+.artist-links-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.artist-ext-link {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.artist-ext-link:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* Bookmarks */
+.bookmark-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  flex-shrink: 0;
+}
+
+.bookmark-btn:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.bookmark-btn.saved {
+  background: rgba(245, 183, 0, 0.15);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.filter-chip-saved {
+  border-color: rgba(245, 183, 0, 0.45);
+}
+
+.filter-chip-saved.active {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: #141416;
+}
+
+/* Survey Cross-Filter */
+.cross-filter-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-top: 12px;
+  border-radius: 8px;
+  background: rgba(255, 85, 34, 0.1);
+  border: 1px solid var(--accent-primary);
+}
+
+.bar-row-interactive {
+  cursor: pointer;
+  padding: 6px 8px;
+  margin: 0 -8px 4px -8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.bar-row-interactive:hover {
+  background: var(--bg-input);
+  border-color: var(--border-subtle);
+}
+
+.bar-row-interactive.active-filter {
+  background: rgba(255, 85, 34, 0.12);
+  border-color: var(--accent-primary);
+}
+
+.btn-edit {
+  background: transparent;
+  color: var(--accent-gold);
+  border-color: rgba(245, 183, 0, 0.45);
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.btn-edit:hover {
+  background: var(--accent-gold);
+  color: #141416;
+}
