@@ -475,12 +475,231 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyRouteFromHash(true);
 });
 
+const DEFAULT_PAGES_CATALOG = [
+  {
+    "id": "charts",
+    "menuTitle": "Чарти та стрімінги",
+    "fullTitle": "Як влаштовані українські чарти та стрімінгові платформи",
+    "subtitle": "Аналітика YouTube Music, Spotify та Apple Music: звідки береться трафік і як артисти потрапляють у Топ-100.",
+    "imageUrl": "",
+    "youtubeUrl": "",
+    "content": "За період 2022–2026 років український стрімінговий ландшафт пережив повне перезавантаження. Якщо раніше вершини локальних чартів формувалися за рахунок великих радіо-холдингів та зовнішнього мейнстріму, то сьогодні головним рушієм стали алгоритми рекомендацій та короткі вертикальні відео.\n\nYouTube та YouTube Music утримують першість за охопленням аудиторії в Україні (близько 70% регулярних слухачів), тоді як Spotify та Apple Music задають тренди в нішевих жанрах — від інді-року до сучасної електроніки. У цьому розділі зібрані дослідження алгоритмів, розбори монетизації та динаміка прослуховувань.",
+    "allowPosts": true,
+    "date": "2026-12-06"
+  },
+  {
+    "id": "interviews",
+    "menuTitle": "Інтерв'ю та сцена",
+    "fullTitle": "Голоси нової хвилі: розмови з музикантами, саундпродюсерами та організаторами",
+    "subtitle": "Пряма мова про студійну кухню, живі тури, роботу з фанами та пошук власного звучання.",
+    "imageUrl": "",
+    "youtubeUrl": "",
+    "content": "За кожним вірусним треком стоять місяці пошуку звуку в домашніх студіях, репетиції у підвалах і десятки виступів у невеликих клубах. У цьому розділі ми фіксуємо історії створення знакових релізів та розбираємо, чим живе незалежна українська сцена просто зараз.",
+    "allowPosts": true,
+    "date": "2026-12-07"
+  }
+];
+
+const DEFAULT_POSTS_CATALOG = [
+  {
+    "id": "post_spotify_vs_youtube_ua",
+    "category": "charts",
+    "title": "Spotify проти YouTube Music в Україні: де інді-артисти заробляють та знаходять ядро фанів",
+    "imageUrl": "",
+    "excerpt": "Порівнюємо дві головні платформи: чому YouTube дає миттєві охоплення, а Spotify будує довгострокову лояльність слухача.",
+    "youtubeUrl": "",
+    "tags": [
+      "Spotify",
+      "YouTube Music",
+      "стрімінги",
+      "аналітика",
+      "чарти"
+    ],
+    "content": "Для українського музиканта YouTube Music і Spotify виконують дві принципово різні задачі. YouTube працює як головний канал масового відкриття: кліпи, лірик-відео та Shorts швидко приводять нову аудиторію, яка звикла вмикати музику у фоновому режимі або шукати треки за рядком із тексту.\n\nSpotify натомість концентрує більш платоспроможну та кураторську аудиторію. Потрапляння у редакційні плейлисти на кшталт «Новинки щоп'ятниці» або «Інді-хвиля» забезпечує стабільний потік прослуховувань протягом місяців після релізу та відкриває вихід на слухачів у Польщі, Німеччині та країнах Балтії.\n\nОптимальна стратегія релізу у 2026 році поєднує обидва майданчики: візуальний сніпет під YouTube Shorts для першої хвилі трафіку та пресейв-кампанію для запуску рекомендаційних алгоритмів Spotify.",
+    "date": "2026-12-07"
+  },
+  {
+    "id": "post_tiktok_shorts_hooks",
+    "category": "charts",
+    "title": "Правило перших 12 секунд: як структура приспіву визначає успіх треку в рекомендаціях",
+    "imageUrl": "",
+    "excerpt": "Розбираємо на прикладах українських хітів, як монтаж сніпетів та драматургія куплету впливають на дослуховування до кінця.",
+    "youtubeUrl": "",
+    "tags": [
+      "алгоритми",
+      "TikTok",
+      "YouTube Shorts",
+      "продакшен",
+      "тренд"
+    ],
+    "content": "Алгоритми сучасних стрімінгів оцінюють не лише кількість кліків на старті, а й глибину дослуховування та повторні вмикання (repeat rate). Саме тому в українській музиці змінилася внутрішня драматургія треків.\n\nДовгі інструментальні вступи на 40 секунд поступилися місцем впізнаваному вокальному або мелодійному хуку вже в перші 10–12 секунд композиції. Водночас слухач миттєво відчуває штучність, якщо пісня написана виключно заради одного 15-секундного уривка.\n\nНайкращі результати показують треки, де вірусний фрагмент є органічною кульмінацією повноцінної історії — як це спрацювало у SadSvit, KOLA чи Schmalgauzen.",
+    "date": "2026-12-07"
+  },
+  {
+    "id": "post_interview_indie_sound_2026",
+    "category": "interviews",
+    "title": "«Слухач більше не пробачає фальші»: велика розмова про живий звук, DIY-студії та клубні тури",
+    "imageUrl": "",
+    "excerpt": "Саундпродюсери та учасники інді-гуртів діляться досвідом, як зібрати свій перший тур Україною без підтримки мейджор-лейблу.",
+    "youtubeUrl": "",
+    "tags": [
+      "інтерв'ю",
+      "інді",
+      "тури",
+      "продакшен",
+      "сцена"
+    ],
+    "content": "За останні два роки концертна мапа України суттєво оновилася. Поряд із Києвом та Львовом активними точками тяжіння для незалежної сцени стали Івано-Франківськ, Вінниця, Дніпро, Харків та Одеса.\n\n«Сьогодні головний маркетинг гурту — це враження після живого виступу. Якщо людина прийшла на концерт і відчула справжній драйв, вона приведе трьох друзів наступного разу і додасть увесь альбом у медіатеку», — зазначають організатори незалежних шоукейсів.\n\nУ матеріалі ми розібрали базовий чекліст для молодих колективів: від підготовки технічного райдера до планування релізного циклу за 6 тижнів до виходу синглу.",
+    "date": "2026-12-07"
+  },
+  {
+    "id": "post_interview_visual_code_ua",
+    "category": "interviews",
+    "title": "Візуальний код української сцени: від VHS-естетики постпанку до театральних костюмів",
+    "imageUrl": "",
+    "excerpt": "Чому обкладинка релізу та сценічний образ сьогодні важать не менше, ніж зведення вокалу.",
+    "youtubeUrl": "",
+    "tags": [
+      "інтерв'ю",
+      "візуал",
+      "естетика",
+      "сцена",
+      "інді"
+    ],
+    "content": "Сильна візуальна айдентика дозволяє гурту миттєво виділятися у стрічці рекомендацій ще до того, як користувач натисне Play. Українські артисти дедалі частіше будують навколо релізів цілісні візуальні всесвіти.\n\nПостпанк-сцена спирається на зернисту плівку, панельну архітектуру та ностальгійну естетику 90-х, фолк-електроніка переосмислює автентичні орнаменти й ремесла, а театральні колективи перетворюють кожен виступ на костюмовану виставу.\n\nТака синергія музики й візуального мистецтва формує впізнаване обличчя сучасної української культури як усередині країни, так і на європейських фестивалях.",
+    "date": "2026-12-07"
+  },
+  {
+    "id": "post_sadsvit_phenomenon",
+    "category": "bands",
+    "title": "Феномен SadSvit: як DIY-постпанк з Івано-Франківська вийшов у європейські чарти",
+    "imageUrl": "",
+    "excerpt": "Без великих лейблів та бюджетів на промо: розбираємо, як меланхолійний синт-постпанк Богдана Розвадовського став саундтреком покоління.",
+    "youtubeUrl": "",
+    "tags": [
+      "SadSvit",
+      "постпанк",
+      "інді",
+      "чарти",
+      "Івано-Франківськ"
+    ],
+    "content": "Історія проєкту SadSvit — один із найпоказовіших кейсів нової української сцени. Записані в домашніх умовах треки з мінімалістичним драм-машинним бітом, холодною гітарою та реверберацією на вокалі виявилися точнішими за дорогі студійні релізи мейджорів.\n\nПерший потужний імпульс дав трек «Касета», який органічно розлетівся через короткі відео в TikTok та YouTube Shorts. Проте ключовим фактором утримання аудиторії стала цілісність альбому «Cassette» та подальшого лонгплею «20&21»: слухач отримував не один вірусний сингл, а впізнаваний настрій і чесну лірику без штучного пафосу.\n\nСпільна робота з «Структура Щастя» — «Силуети» — закріпила успіх і довела, що незалежні артисти здатні очолювати український Spotify та Apple Music на рівні з поп-зірками першого ешелону.",
+    "date": "2026-11-18"
+  },
+  {
+    "id": "post_schmalgauzen_theatre",
+    "category": "bands",
+    "title": "Театральний вибух Schmalgauzen: чому слухачі купують квитки на кабаре-інді за місяці наперед",
+    "imageUrl": "",
+    "excerpt": "Випускники театрального університету перетворили концертний майданчик на драматичну сцену, де кожна пісня — окрема вистава.",
+    "youtubeUrl": "",
+    "tags": [
+      "Schmalgauzen",
+      "інді",
+      "Київ",
+      "живі виступи",
+      "сцена"
+    ],
+    "content": "Schmalgauzen зламали звичний шаблон того, як виглядає запуск нового музичного гурту в Україні. Замість класичної ставки лише на стрімінгові алгоритми колектив зробив головним інструментом живу сцену, пластику, грим і театральну драматургію.\n\nЇхні релізи — від «Твої руки» до «Весна» та «Кров і вино» — працюють у тандемі з візуальним перформансом. Коли глядач приходить на виступ, він бачить не просто виконання треків під мінус чи живий бенд, а цілісну історію з напругою, іронією та кабаре-естетикою.\n\nТакий підхід сформував навколо гурту надзвичайно лояльне ядро аудиторії: фани знають тексти напам'ять, створюють тисячі фан-відео та забезпечують солд-аути у великих залах Києва, Львова й інших міст.",
+    "date": "2026-11-22"
+  },
+  {
+    "id": "post_dakhabrakha_global",
+    "category": "bands",
+    "title": "Від автентичного фольклору до KEXP і Glastonbury: як «ДахаБраха» створили власний жанр",
+    "imageUrl": "",
+    "excerpt": "Етно-хаос квартет давно став головним культурним амбасадором України у світі — розбираємо формулу їхнього звучання.",
+    "youtubeUrl": "",
+    "tags": [
+      "ДахаБраха",
+      "фолк",
+      "етно-хаос",
+      "світова сцена",
+      "Київ"
+    ],
+    "content": "«ДахаБраха» довели, що український фольклор не потребує спрощення чи підлаштування під західні радіоформати, щоб звучати сучасно й конкурентно на світових фестивалях.\n\nПоєднавши поліфонічний народний спів із віолончеллю, акордеоном, дарбукою, джембе та басовими барабанами, квартет винайшов власний напрям — етно-хаос. Їхні лайв-сесії на американській радіостанції KEXP набрали мільйони переглядів і відкрили українську традиційну пісню слухачам від Сіетла до Токіо.\n\nДля молодих українських музикантів досвід «ДахаБраха» залишається головним орієнтиром: чим глибше коріння й сміливіший експеримент зі звуком, тим вищі шанси бути почутим далеко за межами локального ринку.",
+    "date": "2026-11-27"
+  },
+  {
+    "id": "post_zwyntar_dark_country",
+    "category": "bands",
+    "title": "Дарк-кантрі по-київськи: як Zwyntar побудували культ навколо банджо, контрабаса та чорного гумору",
+    "imageUrl": "",
+    "excerpt": "Акустичний саунд американського Півдня, поєднаний з українською поезією та готичними сюжетами, зібрав одну з найвідданіших фан-баз.",
+    "youtubeUrl": "",
+    "tags": [
+      "Zwyntar",
+      "дарк-кантрі",
+      "інді",
+      "Київ",
+      "альтернатива"
+    ],
+    "content": "На тлі домінування електронної музики та гіп-гопу київський гурт Zwyntar обрав максимально нетипову нішу — готичне кантрі та американу українською мовою.\n\nБанджо, пральна дошка, контрабас, губна гармоніка та багатоголосся створили впізнаваний кінематографічний звук. У таких треках, як «Мексиканець», «Ти не боїшся» чи «На іншому боці», гурт балансує між баладою, іронією та похмурою естетикою вестернів.\n\nФеномен Zwyntar показує важливу рису сучасного українського слухача: аудиторія втомилася від однотипних поп-шаблонів і активно підтримує нішеві проєкти з виразним характером.",
+    "date": "2026-12-01"
+  },
+  {
+    "id": "post_kurgan_agregat",
+    "category": "bands",
+    "title": "Курган & Agregat: як слобожанський суржик, щира самоіронія та волонтерство змінили правила гри",
+    "imageUrl": "",
+    "excerpt": "Із локального інтернет-мему — у масштабний культурний рух, що збирає мільйони гривень на підтримку Сил оборони.",
+    "youtubeUrl": "",
+    "tags": [
+      "Курган & Agregat",
+      "хіп-хоп",
+      "Харків",
+      "сцена",
+      "волонтерство"
+    ],
+    "content": "Брати Аміл і Раміл Насірови та Євгеній Володченко починали як андеграундний хіп-хоп проєкт із Харківщини, який принципово не намагався здаватися «гламурним» або столичним.\n\nСаме ця безкомпромісна чесність і жива розмовна мова зробили їхні треки («Уходиш», «Кровавий кулак», «Лове») народними хітами. Згодом гурт переріс межі суто музичного явища: кожен їхній тур Європою та Україною перетворюється на потужний благодійний збір із рекордною залученістю публіки.\n\nКейс «Курган & Agregat» демонструє, що в українській індустрії головною валютою довіри стала не глянцева картинка, а реальна позиція артиста та органічний зв'язок зі своєю аудиторією.",
+    "date": "2026-12-03"
+  },
+  {
+    "id": "post_onuka_folk_electronics",
+    "category": "bands",
+    "title": "Звук пам'яті та майбутнього: як ONUKA поєднала бандуру, сопілку та індустріальну електроніку",
+    "imageUrl": "",
+    "excerpt": "Проєкт Нати Жижченко задав високу планку продакшену, де традиційні українські інструменти звучать як сучасний світовий саунд-дизайн.",
+    "youtubeUrl": "",
+    "tags": [
+      "ONUKA",
+      "електроніка",
+      "фолк",
+      "Київ",
+      "продакшен"
+    ],
+    "content": "Коли ONUKA з'явилася на сцені, поєднання цимбалів, бандури, трембіти та бугая з мінімалістичною електронікою сприймалося як сміливий арт-експеримент. Сьогодні це повноцінний стандарт якості для української електронної сцени.\n\nУ релізах «ZENIT», «PEREMOHA» та альбомі «ROOM» проєкт приділяє однакову увагу музичній архітектурі, документальним історіям і візуальній естетиці костюмів та відеокліпів. Традиційні інструменти тут не виконують роль декоративної «екзотики» — вони ведуть головну мелодійну лінію нарівні із синтезаторами.\n\nЗавдяки такому підходу музика ONUKA однаково органічно звучить і на великих фестивальних сценах, і в камерних симфонічних програмах.",
+    "date": "2026-12-05"
+  },
+  {
+    "id": "post_youtube_shorts_charts_2026",
+    "category": "research",
+    "title": "Аналітика чартів 2022–2026: чому YouTube та короткі відео стали головним ліфтом для інді-артистів",
+    "imageUrl": "",
+    "excerpt": "Розбираємо цифри ринку: як 75 000+ нових релізів на рік конкурують за увагу слухача та чому YouTube утримує 70% аудиторії.",
+    "youtubeUrl": "",
+    "tags": [
+      "аналітика",
+      "YouTube",
+      "чарти",
+      "стрімінги",
+      "2026"
+    ],
+    "content": "За останні чотири роки структура споживання музики в Україні зазнала тектонічного зсуву. Частка україномовних треків у щотижневому чарті YouTube Top-100 стабільно тримається на рівні 95–96%, тоді як ще до 2022 року цей показник ледь перевищував 10–15%.\n\nГоловна особливість українського ринку — домінування YouTube та YouTube Music, через які новинки слухають близько 70% користувачів. Зв'язка «YouTube Shorts + повний трек у YouTube Music» працює як найшвидший соціальний ліфт: інді-артисту більше не потрібна ротація на FM-радіо, щоб зібрати перший мільйон прослуховувань.\n\nВодночас зростає конкуренція всередині самої сцени: понад 75 000 українських треків виходить щороку, тому перемагають ті артисти, які системно працюють зі своєю спільнотою, релізними серіями та живими концертами.",
+    "date": "2026-12-06"
+  }
+];
+
 async function loadInitialData() {
   try {
     const postsRes = await fetch('data/posts.json?t=' + Date.now());
     if (postsRes.ok) postsData = await postsRes.json();
   } catch (e) {
     console.warn('Не вдалося завантажити posts.json', e);
+  }
+
+  if (!Array.isArray(postsData) || postsData.length === 0) {
+    postsData = [...DEFAULT_POSTS_CATALOG];
   }
 
   try {
@@ -501,6 +720,10 @@ async function loadInitialData() {
     if (pagesRes.ok) pagesData = await pagesRes.json();
   } catch (e) {
     console.warn('Файл data/pages.json ще не створений', e);
+  }
+
+  if (!Array.isArray(pagesData) || pagesData.length === 0) {
+    pagesData = [...DEFAULT_PAGES_CATALOG];
   }
 
   try {
@@ -1012,6 +1235,20 @@ function openPostModal(id, options = {}) {
     ${post.imageUrl ? `<img src="${escapeHtml(post.imageUrl)}" alt="${escapeHtml(post.title)}" class="article-cover-full" />` : ''}
     ${ytEmbed ? `<div class="video-embed"><iframe src="${ytEmbed}" allowfullscreen></iframe></div>` : ''}
     <div class="article-body">${escapeHtml(post.content)}</div>
+    ${(() => {
+      const relArtist = findRelatedArtistForPost(post);
+      if (!relArtist) return '';
+      return `
+        <div class="card" style="margin-top: 24px; padding: 18px; background: var(--bg-input); display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <div>
+            <div class="mono-label" style="color: var(--accent-primary); margin-bottom: 4px;">ПРОФІЛЬ У КАТАЛОЗІ СЦЕНИ</div>
+            <strong style="font-size: 16px;">${escapeHtml(relArtist.name)}</strong>
+            <span class="muted small"> • ${escapeHtml(relArtist.genre)} • ${escapeHtml(relArtist.city)}</span>
+          </div>
+          <button type="button" class="btn btn-secondary" onclick="closePostModal(); openArtistModal('${escapeHtml(String(relArtist.id))}')">Відкрити картку артиста →</button>
+        </div>
+      `;
+    })()}
   `;
 
   document.getElementById('postModal').classList.remove('hidden');
@@ -1426,72 +1663,84 @@ async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage
 function getDefaultArtistsCatalog() {
   return [
     {
-      id: 'artist_sadsvit',
-      name: 'SadSvit',
-      genre: 'Постпанк / Дарквейв',
-      city: 'Івано-Франківськ',
-      topTrack: 'Касета / Силуети',
-      bio: 'Один із головних голосів українського постпанку нової хвилі. Меланхолійні синтезатори, мінімалістичний біт та вірусний успіх треків «Касета» і «Силуети» вивели виконавця в топи європейських та українських чартів.',
-      spotifyUrl: 'https://open.spotify.com/search/SadSvit',
-      youtubeUrl: 'https://www.youtube.com/results?search_query=SadSvit',
-      instagramUrl: ''
+        "id": "artist_sadsvit",
+        "name": "SadSvit",
+        "genre": "Постпанк / Дарквейв",
+        "city": "Івано-Франківськ",
+        "imageUrl": "",
+        "topTrack": "Касета / Силуети",
+        "relatedPostId": "post_sadsvit_phenomenon",
+        "bio": "Один із головних голосів українського постпанку нової хвилі. Меланхолійні синтезатори, мінімалістичний біт та вірусний успіх треків «Касета» і «Силуети» вивели виконавця в топи європейських та українських чартів.",
+        "spotifyUrl": "https://open.spotify.com/search/SadSvit",
+        "youtubeUrl": "https://www.youtube.com/results?search_query=SadSvit",
+        "instagramUrl": ""
     },
     {
-      id: 'artist_schmalgauzen',
-      name: 'Schmalgauzen',
-      genre: 'Інді / Альтернатива',
-      city: 'Київ',
-      topTrack: 'Твої руки / Весна',
-      bio: 'Театрально-музичний гурт, що поєднує кабаре, інді-рок та драматичну акторську подачу. Їхні живі виступи збирають солд-аути по всій країні завдяки унікальній сценічній естетиці.',
-      spotifyUrl: 'https://open.spotify.com/search/Schmalgauzen',
-      youtubeUrl: 'https://www.youtube.com/results?search_query=Schmalgauzen',
-      instagramUrl: ''
+        "id": "artist_schmalgauzen",
+        "name": "Schmalgauzen",
+        "genre": "Інді / Альтернатива",
+        "city": "Київ",
+        "imageUrl": "",
+        "topTrack": "Твої руки / Весна",
+        "relatedPostId": "post_schmalgauzen_theatre",
+        "bio": "Театрально-музичний гурт, що поєднує кабаре, інді-рок та драматичну акторську подачу. Їхні живі виступи збирають солд-аути по всій країні завдяки унікальній сценічній естетиці.",
+        "spotifyUrl": "https://open.spotify.com/search/Schmalgauzen",
+        "youtubeUrl": "https://www.youtube.com/results?search_query=Schmalgauzen",
+        "instagramUrl": ""
     },
     {
-      id: 'artist_dakhabrakha',
-      name: 'ДахаБраха',
-      genre: 'Фолк / Етно',
-      city: 'Київ',
-      topTrack: 'Весна / Шо з-под дуба',
-      bio: 'Етно-хаос квартет, який відкрив український автентичний фольклор світовим фестивалям від Glastonbury до KEXP. Потужний багатоголосий вокал у поєднанні з перкусією та віолончеллю.',
-      spotifyUrl: 'https://open.spotify.com/search/DakhaBrakha',
-      youtubeUrl: 'https://www.youtube.com/results?search_query=DakhaBrakha',
-      instagramUrl: ''
+        "id": "artist_dakhabrakha",
+        "name": "ДахаБраха",
+        "genre": "Фолк / Етно",
+        "city": "Київ",
+        "imageUrl": "",
+        "topTrack": "Весна / Шо з-под дуба",
+        "relatedPostId": "post_dakhabrakha_global",
+        "bio": "Етно-хаос квартет, який відкрив український автентичний фольклор світовим фестивалям від Glastonbury до KEXP. Потужний багатоголосий вокал у поєднанні з перкусією та віолончеллю.",
+        "spotifyUrl": "https://open.spotify.com/search/DakhaBrakha",
+        "youtubeUrl": "https://www.youtube.com/results?search_query=DakhaBrakha",
+        "instagramUrl": ""
     },
     {
-      id: 'artist_zwyntar',
-      name: 'Zwyntar',
-      genre: 'Інді / Альтернатива',
-      city: 'Київ',
-      topTrack: 'Мексиканець / Ти не боїшся',
-      bio: 'Київський гурт, що грає дарк-кантрі з українським характером. Акустичні банджо, контрабас, чорний гумор та готичні історії створюють впізнаваний кінематографічний саунд.',
-      spotifyUrl: 'https://open.spotify.com/search/Zwyntar',
-      youtubeUrl: 'https://www.youtube.com/results?search_query=Zwyntar',
-      instagramUrl: ''
+        "id": "artist_zwyntar",
+        "name": "Zwyntar",
+        "genre": "Інді / Альтернатива",
+        "city": "Київ",
+        "imageUrl": "",
+        "topTrack": "Мексиканець / Ти не боїшся",
+        "relatedPostId": "post_zwyntar_dark_country",
+        "bio": "Київський гурт, що грає дарк-кантрі з українським характером. Акустичні банджо, контрабас, чорний гумор та готичні історії створюють впізнаваний кінематографічний саунд.",
+        "spotifyUrl": "https://open.spotify.com/search/Zwyntar",
+        "youtubeUrl": "https://www.youtube.com/results?search_query=Zwyntar",
+        "instagramUrl": ""
     },
     {
-      id: 'artist_kurgan_agregat',
-      name: 'Курган & Agregat',
-      genre: 'Реп / Хіп-хоп',
-      city: 'Харків',
-      topTrack: 'Уходиш / Кровавий кулак',
-      bio: 'Харківський хіп-хоп проєкт, який перетворив слобожанський суржик та щиру самоіронію на культурний феномен і один із найпотужніших волонтерських рушіїв української сцени.',
-      spotifyUrl: 'https://open.spotify.com/search/Kurgan+Agregat',
-      youtubeUrl: 'https://www.youtube.com/results?search_query=Курган+Agregat',
-      instagramUrl: ''
+        "id": "artist_kurgan_agregat",
+        "name": "Курган & Agregat",
+        "genre": "Реп / Хіп-хоп",
+        "city": "Харків",
+        "imageUrl": "",
+        "topTrack": "Уходиш / Кровавий кулак",
+        "relatedPostId": "post_kurgan_agregat",
+        "bio": "Харківський хіп-хоп проєкт, який перетворив слобожанський суржик та щиру самоіронію на культурний феномен і один із найпотужніших волонтерських рушіїв української сцени.",
+        "spotifyUrl": "https://open.spotify.com/search/Kurgan+Agregat",
+        "youtubeUrl": "https://www.youtube.com/results?search_query=Курган+Agregat",
+        "instagramUrl": ""
     },
     {
-      id: 'artist_onuka',
-      name: 'ONUKA',
-      genre: 'Поп / Електроніка',
-      city: 'Київ',
-      topTrack: 'ZENIT / PEREMOHA',
-      bio: 'Електронно-фольклорний проєкт Нати Жижченко, де сучасний електронний саунд органічно поєднується з бандурою, сопілкою, трембітою та глибокою візуальною символікою.',
-      spotifyUrl: 'https://open.spotify.com/search/ONUKA',
-      youtubeUrl: 'https://www.youtube.com/results?search_query=ONUKA',
-      instagramUrl: ''
+        "id": "artist_onuka",
+        "name": "ONUKA",
+        "genre": "Поп / Електроніка",
+        "city": "Київ",
+        "imageUrl": "",
+        "topTrack": "ZENIT / PEREMOHA",
+        "relatedPostId": "post_onuka_folk_electronics",
+        "bio": "Електронно-фольклорний проєкт Нати Жижченко, де сучасний електронний саунд органічно поєднується з бандурою, сопілкою, трембітою та глибокою візуальною символікою.",
+        "spotifyUrl": "https://open.spotify.com/search/ONUKA",
+        "youtubeUrl": "https://www.youtube.com/results?search_query=ONUKA",
+        "instagramUrl": ""
     }
-  ];
+];
 }
 
 function setArtistGenreFilter(genre) {
@@ -1571,6 +1820,7 @@ function renderArtists() {
         </div>
 
         <div class="artist-links-row" onclick="event.stopPropagation()">
+          ${findRelatedPostForArtist(artist) ? `<button type="button" class="artist-ext-link" style="border-color: var(--accent-primary); color: var(--accent-primary); cursor: pointer;" onclick="openPostModal('${escapeHtml(String(findRelatedPostForArtist(artist).id))}')">Читати розбір →</button>` : ''}
           ${artist.spotifyUrl ? `<a href="${escapeHtml(artist.spotifyUrl)}" target="_blank" rel="noopener" class="artist-ext-link">Spotify ↗</a>` : ''}
           ${artist.youtubeUrl ? `<a href="${escapeHtml(artist.youtubeUrl)}" target="_blank" rel="noopener" class="artist-ext-link">YouTube ↗</a>` : ''}
           ${artist.instagramUrl ? `<a href="${escapeHtml(artist.instagramUrl)}" target="_blank" rel="noopener" class="artist-ext-link">Instagram ↗</a>` : ''}
@@ -1578,6 +1828,32 @@ function renderArtists() {
       </article>
     `;
   }).join('');
+}
+
+function findRelatedPostForArtist(artist) {
+  if (!artist) return null;
+  if (artist.relatedPostId) {
+    const byId = postsData.find(p => String(p.id) === String(artist.relatedPostId));
+    if (byId) return byId;
+  }
+  const nameLower = (artist.name || '').toLowerCase().trim();
+  if (!nameLower) return null;
+  return postsData.find(p =>
+    (p.title || '').toLowerCase().includes(nameLower) ||
+    (p.tags || []).some(t => t.toLowerCase().includes(nameLower))
+  ) || null;
+}
+
+function findRelatedArtistForPost(post) {
+  if (!post) return null;
+  const byDirectId = artistsData.find(a => String(a.relatedPostId) === String(post.id));
+  if (byDirectId) return byDirectId;
+  const titleLower = (post.title || '').toLowerCase();
+  const tagsLower = (post.tags || []).map(t => t.toLowerCase());
+  return artistsData.find(a => {
+    const n = (a.name || '').toLowerCase().trim();
+    return n && (titleLower.includes(n) || tagsLower.some(t => t.includes(n)));
+  }) || null;
 }
 
 function openArtistModal(artistId) {
@@ -1596,6 +1872,7 @@ function openArtistModal(artistId) {
     ${ytEmbed ? `<div class="video-embed"><iframe src="${ytEmbed}" allowfullscreen></iframe></div>` : ''}
     <div class="article-body" style="margin-bottom: 20px;">${escapeHtml(artist.bio)}</div>
     <div class="artist-links-row">
+      ${findRelatedPostForArtist(artist) ? `<button type="button" class="btn btn-primary" onclick="closeArtistModal(); openPostModal('${escapeHtml(String(findRelatedPostForArtist(artist).id))}')">Читати статтю про гурт →</button>` : ''}
       ${artist.spotifyUrl ? `<a href="${escapeHtml(artist.spotifyUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Слухати на Spotify ↗</a>` : ''}
       ${artist.youtubeUrl ? `<a href="${escapeHtml(artist.youtubeUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Дивитись на YouTube ↗</a>` : ''}
       ${artist.instagramUrl ? `<a href="${escapeHtml(artist.instagramUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Instagram ↗</a>` : ''}
