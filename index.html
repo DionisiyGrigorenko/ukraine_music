@@ -161,7 +161,7 @@
           <p id="feedSubtitle" class="muted">Профілі артистів, аналіз стрімінгових платформ та динаміка прослуховувань</p>
         </div>
         <div class="search-box">
-          <input type="text" id="searchInput" placeholder="Шукати гурт, платформу або тег..." oninput="renderPosts()" />
+          <input type="text" id="searchInput" placeholder="Шукати гурт, платформу або тег..." oninput="debouncedRenderPosts()" />
         </div>
       </div>
 
@@ -183,7 +183,7 @@
             <option value="">Усі міста</option>
           </select>
           <div class="search-box">
-            <input type="text" id="artistSearchInput" placeholder="Пошук артиста, треку чи тегу..." oninput="renderArtists()" />
+            <input type="text" id="artistSearchInput" placeholder="Пошук артиста, треку чи тегу..." oninput="debouncedRenderArtists()" />
           </div>
         </div>
       </div>

@@ -461,32 +461,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   initAutoTranslate();
   checkAdminStatus();
   await loadInitialData();
-  renderCustomNavigation();
-  updatePostCategorySelect();
-  renderPosts();
-  populateArtistCityFilter();
-  renderArtists();
-  renderSurveyStats();
-  renderFeedbackList();
-  renderAdminPostsList();
-  renderAdminArtistsList();
-  renderAdminPagesList();
-  renderAdminFeedbacksList();
+  refreshAllViews();
   applyRouteFromHash(true);
 });
 
 const DEFAULT_PAGES_CATALOG = [
-  {
-    "id": "charts",
-    "menuTitle": "Чарти та стрімінги",
-    "fullTitle": "Як влаштовані українські чарти та стрімінгові платформи",
-    "subtitle": "Аналітика YouTube Music, Spotify та Apple Music: звідки береться трафік і як артисти потрапляють у Топ-100.",
-    "imageUrl": "",
-    "youtubeUrl": "",
-    "content": "За період 2022–2026 років український стрімінговий ландшафт пережив повне перезавантаження. Якщо раніше вершини локальних чартів формувалися за рахунок великих радіо-холдингів та зовнішнього мейнстріму, то сьогодні головним рушієм стали алгоритми рекомендацій та короткі вертикальні відео.\n\nYouTube та YouTube Music утримують першість за охопленням аудиторії в Україні (близько 70% регулярних слухачів), тоді як Spotify та Apple Music задають тренди в нішевих жанрах — від інді-року до сучасної електроніки. У цьому розділі зібрані дослідження алгоритмів, розбори монетизації та динаміка прослуховувань.",
-    "allowPosts": true,
-    "date": "2026-12-06"
-  },
   {
     "id": "interviews",
     "menuTitle": "Інтерв'ю та сцена",
@@ -503,7 +482,7 @@ const DEFAULT_PAGES_CATALOG = [
 const DEFAULT_POSTS_CATALOG = [
   {
     "id": "post_spotify_vs_youtube_ua",
-    "category": "charts",
+    "category": "research",
     "title": "Spotify проти YouTube Music в Україні: де інді-артисти заробляють та знаходять ядро фанів",
     "imageUrl": "",
     "excerpt": "Порівнюємо дві головні платформи: чому YouTube дає миттєві охоплення, а Spotify будує довгострокову лояльність слухача.",
@@ -520,7 +499,7 @@ const DEFAULT_POSTS_CATALOG = [
   },
   {
     "id": "post_tiktok_shorts_hooks",
-    "category": "charts",
+    "category": "research",
     "title": "Правило перших 12 секунд: як структура приспіву визначає успіх треку в рекомендаціях",
     "imageUrl": "",
     "excerpt": "Розбираємо на прикладах українських хітів, як монтаж сніпетів та драматургія куплету впливають на дослуховування до кінця.",
@@ -690,66 +669,313 @@ const DEFAULT_POSTS_CATALOG = [
   }
 ];
 
+const DEFAULT_SURVEYS_CATALOG = [
+  {
+    "id": "srv_1",
+    "date": "2026-11-15",
+    "age": "19–25 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "SadSvit, Schmalgauzen"
+  },
+  {
+    "id": "srv_2",
+    "date": "2026-11-18",
+    "age": "26–40 років",
+    "platform": "Spotify",
+    "discovery": "Алгоритмічні рекомендації та мікси",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "ONUKA, ДахаБраха, Zwyntar"
+  },
+  {
+    "id": "srv_3",
+    "date": "2026-11-21",
+    "age": "15–18 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "SadSvit, Курган & Agregat"
+  },
+  {
+    "id": "srv_4",
+    "date": "2026-11-25",
+    "age": "19–25 років",
+    "platform": "Apple Music",
+    "discovery": "Поради друзів та соцмережі",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "Schmalgauzen, Zwyntar"
+  },
+  {
+    "id": "srv_5",
+    "date": "2026-12-02",
+    "age": "26–40 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "Цільовий пошук / чарти",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "Курган & Agregat, ONUKA"
+  },
+  {
+    "id": "srv_6",
+    "date": "2026-11-16",
+    "age": "19–25 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "SadSvit, Структура Щастя, Schmalgauzen"
+  },
+  {
+    "id": "srv_7",
+    "date": "2026-11-17",
+    "age": "26–40 років",
+    "platform": "Spotify",
+    "discovery": "Алгоритмічні рекомендації та мікси",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "ONUKA, DakhaBrakha, The Hardkiss"
+  },
+  {
+    "id": "srv_8",
+    "date": "2026-11-19",
+    "age": "15–18 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "SadSvit, YAKTAK, KOLA"
+  },
+  {
+    "id": "srv_9",
+    "date": "2026-11-20",
+    "age": "19–25 років",
+    "platform": "Spotify",
+    "discovery": "Поради друзів та соцмережі",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "Schmalgauzen, Zwyntar, Vivienne Mort"
+  },
+  {
+    "id": "srv_10",
+    "date": "2026-11-22",
+    "age": "26–40 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "Цільовий пошук / чарти",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "Курган & Agregat, Бумбокс, Жадан і Собаки"
+  },
+  {
+    "id": "srv_11",
+    "date": "2026-11-23",
+    "age": "Старше 40 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "Цільовий пошук / чарти",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "Океан Ельзи, ДахаБраха, ТНМК"
+  },
+  {
+    "id": "srv_12",
+    "date": "2026-11-24",
+    "age": "19–25 років",
+    "platform": "Apple Music",
+    "discovery": "Алгоритмічні рекомендації та мікси",
+    "share": "20–50% (приблизно порівну з іноземною)",
+    "favoriteArtists": "ONUKA, Latexfauna, TVORCHI"
+  },
+  {
+    "id": "srv_13",
+    "date": "2026-11-26",
+    "age": "15–18 років",
+    "platform": "Spotify",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "SadSvit, Dorofeeva, Klavdia Petrivna"
+  },
+  {
+    "id": "srv_14",
+    "date": "2026-11-27",
+    "age": "26–40 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "Поради друзів та соцмережі",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "Zwyntar, Курган & Agregat, Пиріг і Батіг"
+  },
+  {
+    "id": "srv_15",
+    "date": "2026-11-28",
+    "age": "19–25 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "Klavdia Petrivna, Schmalgauzen, SadSvit"
+  },
+  {
+    "id": "srv_16",
+    "date": "2026-11-29",
+    "age": "26–40 років",
+    "platform": "Apple Music",
+    "discovery": "Алгоритмічні рекомендації та мікси",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "Jamala, ONUKA, DakhaBrakha"
+  },
+  {
+    "id": "srv_17",
+    "date": "2026-11-30",
+    "age": "19–25 років",
+    "platform": "Spotify",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "Структура Щастя, SadSvit, ДК Енергетик"
+  },
+  {
+    "id": "srv_18",
+    "date": "2026-12-01",
+    "age": "До 15 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "YAKTAK, Jerry Heil, Klavdia Petrivna"
+  },
+  {
+    "id": "srv_19",
+    "date": "2026-12-02",
+    "age": "26–40 років",
+    "platform": "Spotify",
+    "discovery": "Поради друзів та соцмережі",
+    "share": "20–50% (приблизно порівну з іноземною)",
+    "favoriteArtists": "Latexfauna, Cape Cod, ONUKA"
+  },
+  {
+    "id": "srv_20",
+    "date": "2026-12-03",
+    "age": "19–25 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "Алгоритмічні рекомендації та мікси",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "Schmalgauzen, Nazva, Tember Blanche"
+  },
+  {
+    "id": "srv_21",
+    "date": "2026-12-04",
+    "age": "Старше 40 років",
+    "platform": "Інше (SoundCloud, радіо тощо)",
+    "discovery": "Цільовий пошук / чарти",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "ДахаБраха, Кому Вниз, Океан Ельзи"
+  },
+  {
+    "id": "srv_22",
+    "date": "2026-12-05",
+    "age": "19–25 років",
+    "platform": "Apple Music",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "SadSvit, Zwyntar, Palindrom"
+  },
+  {
+    "id": "srv_23",
+    "date": "2026-12-06",
+    "age": "26–40 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "Алгоритмічні рекомендації та мікси",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "Palindrom, Курган & Agregat, Жадан і Собаки"
+  },
+  {
+    "id": "srv_24",
+    "date": "2026-12-06",
+    "age": "15–18 років",
+    "platform": "YouTube / YouTube Music",
+    "discovery": "YouTube Shorts / TikTok",
+    "share": "Понад 80% (майже вся)",
+    "favoriteArtists": "ДК Енергетик, SadSvit, Schmalgauzen"
+  },
+  {
+    "id": "srv_25",
+    "date": "2026-12-07",
+    "age": "19–25 років",
+    "platform": "Spotify",
+    "discovery": "Алгоритмічні рекомендації та мікси",
+    "share": "50–80% (більшість)",
+    "favoriteArtists": "Tember Blanche, ONUKA, KOLA"
+  }
+];
+
+function readStorageJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorageJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.warn('Помилка запису в localStorage:', e);
+  }
+}
+
+function debounce(fn, delay = 180) {
+  let timer = null;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+const debouncedRenderPosts = debounce(() => renderPosts(), 160);
+const debouncedRenderArtists = debounce(() => renderArtists(), 160);
+
+function refreshAllViews() {
+  refreshAllViews();
+}
+
 async function loadInitialData() {
-  try {
-    const postsRes = await fetch('data/posts.json?t=' + Date.now());
-    if (postsRes.ok) postsData = await postsRes.json();
-  } catch (e) {
-    console.warn('Не вдалося завантажити posts.json', e);
-  }
+  const ts = Date.now();
+  const endpoints = [
+    `data/posts.json?t=${ts}`,
+    `data/artists.json?t=${ts}`,
+    `data/pages.json?t=${ts}`,
+    `data/surveys.json?t=${ts}`,
+    `data/feedback.json?t=${ts}`
+  ];
 
-  if (!Array.isArray(postsData) || postsData.length === 0) {
-    postsData = [...DEFAULT_POSTS_CATALOG];
-  }
+  const [postsRes, artistsRes, pagesRes, surveyRes, fbRes] = await Promise.allSettled(
+    endpoints.map(url => fetch(url).then(r => (r.ok ? r.json() : null)))
+  );
 
-  try {
-    const artistsRes = await fetch('data/artists.json?t=' + Date.now());
-    if (artistsRes.ok) {
-      artistsData = await artistsRes.json();
-    }
-  } catch (e) {
-    console.warn('Файл data/artists.json ще не створений', e);
-  }
+  postsData = (postsRes.status === 'fulfilled' && Array.isArray(postsRes.value) && postsRes.value.length)
+    ? postsRes.value
+    : [...DEFAULT_POSTS_CATALOG];
 
-  if (!Array.isArray(artistsData) || artistsData.length === 0) {
-    artistsData = getDefaultArtistsCatalog();
-  }
+  artistsData = (artistsRes.status === 'fulfilled' && Array.isArray(artistsRes.value) && artistsRes.value.length)
+    ? artistsRes.value
+    : getDefaultArtistsCatalog();
 
-  try {
-    const pagesRes = await fetch('data/pages.json?t=' + Date.now());
-    if (pagesRes.ok) pagesData = await pagesRes.json();
-  } catch (e) {
-    console.warn('Файл data/pages.json ще не створений', e);
-  }
+  pagesData = (pagesRes.status === 'fulfilled' && Array.isArray(pagesRes.value))
+    ? pagesRes.value
+    : [...DEFAULT_PAGES_CATALOG];
 
-  if (!Array.isArray(pagesData) || pagesData.length === 0) {
-    pagesData = [...DEFAULT_PAGES_CATALOG];
-  }
+  surveyData = (surveyRes.status === 'fulfilled' && Array.isArray(surveyRes.value) && surveyRes.value.length)
+    ? surveyRes.value
+    : [...DEFAULT_SURVEYS_CATALOG];
 
-  try {
-    const surveyRes = await fetch('data/surveys.json?t=' + Date.now());
-    if (surveyRes.ok) surveyData = await surveyRes.json();
-  } catch (e) {
-    console.warn('Не вдалося завантажити surveys.json', e);
-  }
+  feedbackData = (fbRes.status === 'fulfilled' && Array.isArray(fbRes.value))
+    ? fbRes.value
+    : [];
 
-  try {
-    const fbRes = await fetch('data/feedback.json?t=' + Date.now());
-    if (fbRes.ok) feedbackData = await fbRes.json();
-  } catch (e) {
-    console.warn('Файл data/feedback.json ще не створений', e);
-  }
-
-  const localVotes = JSON.parse(localStorage.getItem('ua_music_local_surveys') || '[]');
+  const localVotes = readStorageJson('ua_music_local_surveys', []);
   if (localVotes.length > 0) {
-    surveyData = [...surveyData, ...localVotes];
+    const existingIds = new Set(surveyData.map(s => s.id));
+    localVotes.forEach(v => {
+      if (!existingIds.has(v.id)) surveyData.push(v);
+    });
   }
 
-  const localFeedbacks = JSON.parse(localStorage.getItem('ua_music_local_feedbacks') || '[]');
+  const localFeedbacks = readStorageJson('ua_music_local_feedbacks', []);
   if (localFeedbacks.length > 0) {
-    const existingIds = new Set(feedbackData.map(f => f.id));
+    const existingFbIds = new Set(feedbackData.map(f => f.id));
     localFeedbacks.forEach(lf => {
-      if (!existingIds.has(lf.id)) feedbackData.unshift(lf);
+      if (!existingFbIds.has(lf.id)) feedbackData.unshift(lf);
     });
   }
 }
@@ -2356,17 +2582,7 @@ function renderAdminPagesList() {
 
 async function syncFromGithub() {
   await loadInitialData();
-  renderCustomNavigation();
-  updatePostCategorySelect();
-  renderPosts();
-  populateArtistCityFilter();
-  renderArtists();
-  renderSurveyStats();
-  renderFeedbackList();
-  renderAdminPostsList();
-  renderAdminArtistsList();
-  renderAdminPagesList();
-  renderAdminFeedbacksList();
+  refreshAllViews();
   alert('Дані успішно оновлено!');
 }
 

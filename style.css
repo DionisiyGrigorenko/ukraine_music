@@ -984,7 +984,6 @@ textarea:focus {
   }
 }
 
-
 /* ==================== STUDIO AMBIENT & ENHANCEMENTS ==================== */
 [data-theme="dark"] body {
   background-image:
@@ -1060,30 +1059,6 @@ textarea:focus {
   color: var(--accent-primary);
 }
 
-.scroll-top-btn {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  width: 42px;
-  height: 42px;
-  border-radius: 8px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-  z-index: 80;
-  box-shadow: var(--shadow-card);
-  transition: all 0.18s ease;
-}
-
-.scroll-top-btn:hover {
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
-  transform: translateY(-2px);
-}
-
 .copy-toast {
   position: fixed;
   bottom: 26px;
@@ -1099,7 +1074,6 @@ textarea:focus {
   z-index: 300;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
 }
-
 
 /* ==================== ACCESSIBILITY & FLOATING FEEDBACK ==================== */
 .btn-a11y-pill {
@@ -1434,7 +1408,6 @@ html[data-a11y-contrast="high-light"] .nav-btn.active {
   outline-offset: 2px;
 }
 
-
 /* ==================== MINIMALISTIC LANGUAGE SWITCHER & GTRANSLATE OVERRIDES ==================== */
 .lang-switcher {
   display: inline-flex;
@@ -1500,7 +1473,6 @@ body {
   background-color: transparent !important;
   box-shadow: none !important;
 }
-
 
 /* ==================== ARTISTS DIRECTORY, BOOKMARKS & CROSS-FILTER ==================== */
 .artists-filters-wrap {
