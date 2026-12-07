@@ -3636,4 +3636,876 @@ async function encryptPayload(payloadObj, password) {
 async function decryptPayload(encryptedObj, password) {
   const salt = Uint8Array.from(atob(encryptedObj.salt), c => c.charCodeAt(0));
   const iv = Uint8Array.from(atob(encryptedObj.iv), c => c.charCodeAt(0));
-  const data = Uint8Array.from(atob(encryptedObj.data), c => c.charCodeAt(0
+  const data = Uint8Array.from(atob(encryptedObj.data), c => c.charCodeAt(0));
+  const key = await deriveAesKey(password, salt);
+  const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+  return JSON.parse(new TextDecoder().decode(decrypted));
+}
+
+// ==================== АВТОРИЗАЦІЯ ====================
+
+function getGithubAuth() {
+  const raw = localStorage.getItem('ua_music_gh_auth');
+  return raw ? JSON.parse(raw) : null;
+}
+
+function checkAdminStatus() {
+  const auth = getGithubAuth();
+  const dot = document.getElementById('adminStatusDot');
+  const loginCard = document.getElementById('adminLoginCard');
+  const dashboard = document.getElementById('adminDashboard');
+
+  if (auth && auth.token) {
+    dot.classList.add('online');
+    loginCard.classList.add('hidden');
+    dashboard.classList.remove('hidden');
+    document.getElementById('connectedRepoLabel').textContent = 'Керування контентом';
+    renderAdminPostsList();
+    renderAdminArtistsList();
+    renderAdminPagesList();
+    renderAdminFeedbacksList();
+  } else {
+    dot.classList.remove('online');
+    loginCard.classList.remove('hidden');
+    dashboard.classList.add('hidden');
+  }
+}
+
+function switchAdminSubTab(subTab) {
+  const postsPanel = document.getElementById('adminPostsPanel');
+  const artistsPanel = document.getElementById('adminArtistsPanel');
+  const pagesPanel = document.getElementById('adminPagesPanel');
+  const feedbacksPanel = document.getElementById('adminFeedbacksPanel');
+
+  const postsBtn = document.getElementById('subTabPostsBtn');
+  const artistsBtn = document.getElementById('subTabArtistsBtn');
+  const pagesBtn = document.getElementById('subTabPagesBtn');
+  const feedbacksBtn = document.getElementById('subTabFeedbacksBtn');
+
+  postsPanel.classList.toggle('hidden', subTab !== 'posts');
+  if (artistsPanel) artistsPanel.classList.toggle('hidden', subTab !== 'artists');
+  pagesPanel.classList.toggle('hidden', subTab !== 'pages');
+  feedbacksPanel.classList.toggle('hidden', subTab !== 'feedbacks');
+
+  postsBtn.className = subTab === 'posts' ? 'btn btn-primary' : 'btn btn-secondary';
+  if (artistsBtn) artistsBtn.className = subTab === 'artists' ? 'btn btn-primary' : 'btn btn-secondary';
+  pagesBtn.className = subTab === 'pages' ? 'btn btn-primary' : 'btn btn-secondary';
+  feedbacksBtn.className = subTab === 'feedbacks' ? 'btn btn-primary' : 'btn btn-secondary';
+}
+
+async function handleAdminLogin(e) {
+  e.preventDefault();
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginErrorMsg');
+  const setupBox = document.getElementById('tokenSetupBox');
+
+  errEl.classList.add('hidden');
+
+  const passHash = await sha256Hex(password);
+  if (username !== ADMIN_LOGIN || passHash !== ADMIN_PASS_HASH) {
+    errEl.textContent = 'Невірний логін або пароль.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  try {
+    const authRes = await fetch('data/auth.json?t=' + Date.now());
+    if (authRes.ok) {
+      const encryptedObj = await authRes.json();
+      if (encryptedObj && encryptedObj.data) {
+        const decryptedAuth = await decryptPayload(encryptedObj, password);
+        localStorage.setItem('ua_music_gh_auth', JSON.stringify(decryptedAuth));
+        checkAdminStatus();
+        return;
+      }
+    }
+  } catch (err) {
+    console.warn('Не вдалося розшифрувати data/auth.json:', err);
+  }
+
+  sessionStorage.setItem('temp_admin_pass', password);
+  setupBox.classList.remove('hidden');
+  errEl.className = 'alert alert-success';
+  errEl.textContent = 'Доступ підтверджено. Заповніть параметри підключення нижче.';
+  errEl.classList.remove('hidden');
+}
+
+async function setupEncryptedToken(e) {
+  e.preventDefault();
+  const btn = document.getElementById('setupBtn');
+  const errEl = document.getElementById('loginErrorMsg');
+  const password = sessionStorage.getItem('temp_admin_pass');
+
+  if (!password) {
+    alert('Сесія застаріла. Введіть логін і пароль ще раз.');
+    return;
+  }
+
+  const auth = {
+    owner: document.getElementById('setupOwner').value.trim(),
+    repo: document.getElementById('setupRepo').value.trim(),
+    branch: document.getElementById('setupBranch').value.trim() || 'main',
+    token: document.getElementById('setupToken').value.trim()
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Шифруємо та зберігаємо в репозиторій...';
+
+  try {
+    const encryptedObj = await encryptPayload(auth, password);
+    await updateGithubJsonFile(
+      auth,
+      'data/auth.json',
+      encryptedObj,
+      'Налаштовано зашифрований доступ адміністратора'
+    );
+
+    localStorage.setItem('ua_music_gh_auth', JSON.stringify(auth));
+    sessionStorage.removeItem('temp_admin_pass');
+    document.getElementById('tokenSetupBox').classList.add('hidden');
+    checkAdminStatus();
+  } catch (err) {
+    errEl.className = 'alert alert-error';
+    errEl.textContent = 'Помилка підключення до GitHub: ' + err.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Зберегти підключення';
+  }
+}
+
+function logoutGithub() {
+  localStorage.removeItem('ua_music_gh_auth');
+  checkAdminStatus();
+}
+
+async function updateGithubJsonFile(auth, filePath, newJsonObject, commitMessage) {
+  const apiUrl = `https://api.github.com/repos/${auth.owner}/${auth.repo}/contents/${filePath}`;
+
+  let sha = null;
+  const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(auth.branch)}&_=${Date.now()}`, {
+    cache: 'no-store',
+    headers: {
+      'Authorization': `Bearer ${auth.token}`,
+      'Accept': 'application/vnd.github+json'
+    }
+  });
+
+  if (getRes.ok) {
+    const fileInfo = await getRes.json();
+    sha = fileInfo.sha;
+  } else if (getRes.status !== 404) {
+    const errData = await getRes.json();
+    throw new Error(errData.message || 'Помилка доступу до GitHub API');
+  }
+
+  const jsonString = JSON.stringify(newJsonObject, null, 2);
+  const base64Content = btoa(unescape(encodeURIComponent(jsonString)));
+
+  const body = {
+    message: commitMessage,
+    content: base64Content,
+    branch: auth.branch
+  };
+  if (sha) body.sha = sha;
+
+  const putRes = await fetch(apiUrl, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${auth.token}`,
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!putRes.ok) {
+    const errData = await putRes.json();
+    throw new Error(errData.message || 'Не вдалося зберегти файл у репозиторій');
+  }
+
+  return await putRes.json();
+}
+
+// ==================== КАТАЛОГ АРТИСТІВ ====================
+
+function getDefaultArtistsCatalog() {
+  return [
+    {
+      id: 'artist_sadsvit',
+      name: 'SadSvit',
+      genre: 'Постпанк / Дарквейв',
+      city: 'Івано-Франківськ',
+      topTrack: 'Касета / Силуети',
+      bio: 'Один із головних голосів українського постпанку нової хвилі. Меланхолійні синтезатори, мінімалістичний біт та вірусний успіх треків «Касета» і «Силуети» вивели виконавця в топи європейських та українських чартів.',
+      spotifyUrl: 'https://open.spotify.com/search/SadSvit',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=SadSvit',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_schmalgauzen',
+      name: 'Schmalgauzen',
+      genre: 'Інді / Альтернатива',
+      city: 'Київ',
+      topTrack: 'Твої руки / Весна',
+      bio: 'Театрально-музичний гурт, що поєднує кабаре, інді-рок та драматичну акторську подачу. Їхні живі виступи збирають солд-аути по всій країні завдяки унікальній сценічній естетиці.',
+      spotifyUrl: 'https://open.spotify.com/search/Schmalgauzen',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=Schmalgauzen',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_dakhabrakha',
+      name: 'ДахаБраха',
+      genre: 'Фолк / Етно',
+      city: 'Київ',
+      topTrack: 'Весна / Шо з-под дуба',
+      bio: 'Етно-хаос квартет, який відкрив український автентичний фольклор світовим фестивалям від Glastonbury до KEXP. Потужний багатоголосий вокал у поєднанні з перкусією та віолончеллю.',
+      spotifyUrl: 'https://open.spotify.com/search/DakhaBrakha',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=DakhaBrakha',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_zwyntar',
+      name: 'Zwyntar',
+      genre: 'Інді / Альтернатива',
+      city: 'Київ',
+      topTrack: 'Мексиканець / Ти не боїшся',
+      bio: 'Київський гурт, що грає дарк-кантрі з українським характером. Акустичні банджо, контрабас, чорний гумор та готичні історії створюють впізнаваний кінематографічний саунд.',
+      spotifyUrl: 'https://open.spotify.com/search/Zwyntar',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=Zwyntar',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_kurgan_agregat',
+      name: 'Курган & Agregat',
+      genre: 'Реп / Хіп-хоп',
+      city: 'Харків',
+      topTrack: 'Уходиш / Кровавий кулак',
+      bio: 'Харківський хіп-хоп проєкт, який перетворив слобожанський суржик та щиру самоіронію на культурний феномен і один із найпотужніших волонтерських рушіїв української сцени.',
+      spotifyUrl: 'https://open.spotify.com/search/Kurgan+Agregat',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=Курган+Agregat',
+      instagramUrl: ''
+    },
+    {
+      id: 'artist_onuka',
+      name: 'ONUKA',
+      genre: 'Поп / Електроніка',
+      city: 'Київ',
+      topTrack: 'ZENIT / PEREMOHA',
+      bio: 'Електронно-фольклорний проєкт Нати Жижченко, де сучасний електронний саунд органічно поєднується з бандурою, сопілкою, трембітою та глибокою візуальною символікою.',
+      spotifyUrl: 'https://open.spotify.com/search/ONUKA',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=ONUKA',
+      instagramUrl: ''
+    }
+  ];
+}
+
+function setArtistGenreFilter(genre) {
+  selectedArtistGenre = selectedArtistGenre === genre ? '' : genre;
+  renderArtistGenreBar();
+  renderArtists();
+}
+
+function renderArtistGenreBar() {
+  const bar = document.getElementById('artistGenreBar');
+  if (!bar) return;
+
+  const genres = [...new Set(artistsData.map(a => a.genre).filter(Boolean))];
+  bar.innerHTML = `
+    <button type="button" class="filter-chip ${selectedArtistGenre === '' ? 'active' : ''}" onclick="setArtistGenreFilter('')">Усі жанри (${artistsData.length})</button>
+    ${genres.map(g => `
+      <button type="button" class="filter-chip ${selectedArtistGenre === g ? 'active' : ''}" onclick="setArtistGenreFilter('${escapeHtml(g)}')">${escapeHtml(g)}</button>
+    `).join('')}
+  `;
+}
+
+function populateArtistCityFilter() {
+  const select = document.getElementById('artistCityFilter');
+  if (!select) return;
+  const currentVal = select.value;
+  const cities = [...new Set(artistsData.map(a => (a.city || '').trim()).filter(Boolean))].sort();
+  select.innerHTML = '<option value="">Усі міста</option>' +
+    cities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  if (cities.includes(currentVal)) select.value = currentVal;
+}
+
+function renderArtists() {
+  renderArtistGenreBar();
+  const grid = document.getElementById('artistsGrid');
+  if (!grid) return;
+
+  const cityFilter = (document.getElementById('artistCityFilter')?.value || '').trim();
+  const query = (document.getElementById('artistSearchInput')?.value || '').toLowerCase().trim();
+
+  const filtered = artistsData.filter(artist => {
+    const matchesGenre = !selectedArtistGenre || artist.genre === selectedArtistGenre;
+    const matchesCity = !cityFilter || (artist.city || '').trim() === cityFilter;
+    const matchesQuery = !query ||
+      artist.name.toLowerCase().includes(query) ||
+      (artist.genre || '').toLowerCase().includes(query) ||
+      (artist.city || '').toLowerCase().includes(query) ||
+      (artist.topTrack || '').toLowerCase().includes(query) ||
+      (artist.bio || '').toLowerCase().includes(query);
+    return matchesGenre && matchesCity && matchesQuery;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="card muted">За обраними фільтрами артистів поки не знайдено.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(artist => {
+    const initials = (artist.name || 'UA').slice(0, 2).toUpperCase();
+    return `
+      <article class="post-card" onclick="openArtistModal('${escapeHtml(String(artist.id))}')">
+        <div>
+          <div class="artist-card-header">
+            ${artist.imageUrl
+              ? `<img src="${escapeHtml(artist.imageUrl)}" alt="${escapeHtml(artist.name)}" class="artist-avatar" loading="lazy" />`
+              : `<div class="artist-avatar-placeholder">${escapeHtml(initials)}</div>`}
+            <div>
+              <div class="post-meta" style="margin-bottom: 4px; justify-content: flex-start;">
+                <span class="cat-badge cat-bands">${escapeHtml(artist.genre || 'Сцена')}</span>
+                <span class="read-time-pill">📍 ${escapeHtml(artist.city || 'Україна')}</span>
+              </div>
+              <h3 style="margin-bottom: 0;">${escapeHtml(artist.name)}</h3>
+            </div>
+          </div>
+
+          ${artist.topTrack ? `<div class="artist-track-pill"><span>🎵</span><span><b>Хіт / реліз:</b> ${escapeHtml(artist.topTrack)}</span></div>` : ''}
+          <p>${escapeHtml(artist.bio)}</p>
+        </div>
+
+        <div class="artist-links-row" onclick="event.stopPropagation()">
+          ${artist.spotifyUrl ? `<a href="${escapeHtml(artist.spotifyUrl)}" target="_blank" rel="noopener" class="artist-ext-link">Spotify ↗</a>` : ''}
+          ${artist.youtubeUrl ? `<a href="${escapeHtml(artist.youtubeUrl)}" target="_blank" rel="noopener" class="artist-ext-link">YouTube ↗</a>` : ''}
+          ${artist.instagramUrl ? `<a href="${escapeHtml(artist.instagramUrl)}" target="_blank" rel="noopener" class="artist-ext-link">Instagram ↗</a>` : ''}
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function openArtistModal(artistId) {
+  const artist = artistsData.find(a => String(a.id) === String(artistId));
+  if (!artist) return;
+
+  const ytEmbed = getYoutubeEmbedUrl(artist.youtubeUrl);
+  document.getElementById('artistModalBody').innerHTML = `
+    <div class="post-meta" style="margin-right: 44px; justify-content: flex-start; gap: 10px;">
+      <span class="cat-badge cat-bands">${escapeHtml(artist.genre || 'Сцена')}</span>
+      <span class="read-time-pill">📍 ${escapeHtml(artist.city || 'Україна')}</span>
+    </div>
+    <h2 style="font-size: 26px; margin-bottom: 10px;">${escapeHtml(artist.name)}</h2>
+    ${artist.topTrack ? `<div class="artist-track-pill"><span>🎵</span><span><b>Ключовий реліз:</b> ${escapeHtml(artist.topTrack)}</span></div>` : ''}
+    ${artist.imageUrl ? `<img src="${escapeHtml(artist.imageUrl)}" alt="${escapeHtml(artist.name)}" class="article-cover-full" />` : ''}
+    ${ytEmbed ? `<div class="video-embed"><iframe src="${ytEmbed}" allowfullscreen></iframe></div>` : ''}
+    <div class="article-body" style="margin-bottom: 20px;">${escapeHtml(artist.bio)}</div>
+    <div class="artist-links-row">
+      ${artist.spotifyUrl ? `<a href="${escapeHtml(artist.spotifyUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Слухати на Spotify ↗</a>` : ''}
+      ${artist.youtubeUrl ? `<a href="${escapeHtml(artist.youtubeUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Дивитись на YouTube ↗</a>` : ''}
+      ${artist.instagramUrl ? `<a href="${escapeHtml(artist.instagramUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Instagram ↗</a>` : ''}
+    </div>
+  `;
+
+  document.getElementById('artistModal').classList.remove('hidden');
+}
+
+function closeArtistModal() {
+  document.getElementById('artistModal').classList.add('hidden');
+  document.getElementById('artistModalBody').innerHTML = '';
+}
+
+async function saveArtistToGithub(e) {
+  e.preventDefault();
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const btn = document.getElementById('saveArtistBtn');
+  const statusEl = document.getElementById('artistStatus');
+  const editingId = document.getElementById('editingArtistId').value.trim();
+
+  btn.disabled = true;
+  statusEl.classList.add('hidden');
+
+  try {
+    let finalImageUrl = document.getElementById('artistImageUrl').value.trim();
+
+    if (pendingImageFiles.artist) {
+      btn.textContent = 'Завантажуємо фото артиста...';
+      finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.artist, 'artist');
+    }
+
+    btn.textContent = editingId ? 'Оновлюємо картку артиста...' : 'Зберігаємо артиста в каталог...';
+
+    const artistObj = {
+      id: editingId || ('artist_' + Date.now()),
+      name: document.getElementById('artistName').value.trim(),
+      genre: document.getElementById('artistGenre').value,
+      city: document.getElementById('artistCity').value.trim(),
+      imageUrl: finalImageUrl,
+      topTrack: document.getElementById('artistTopTrack').value.trim(),
+      bio: document.getElementById('artistBio').value.trim(),
+      spotifyUrl: document.getElementById('artistSpotifyUrl').value.trim(),
+      youtubeUrl: document.getElementById('artistYoutubeUrl').value.trim(),
+      instagramUrl: document.getElementById('artistInstagramUrl').value.trim()
+    };
+
+    const updatedArtists = editingId
+      ? artistsData.map(a => String(a.id) === editingId ? artistObj : a)
+      : [artistObj, ...artistsData];
+
+    await updateGithubJsonFile(
+      auth,
+      'data/artists.json',
+      updatedArtists,
+      editingId ? `Оновлено артиста в каталозі: ${artistObj.name}` : `Додано артиста в каталог: ${artistObj.name}`
+    );
+
+    artistsData = updatedArtists;
+    cancelEditArtist();
+    populateArtistCityFilter();
+    renderArtists();
+    renderAdminArtistsList();
+
+    statusEl.className = 'alert alert-success';
+    statusEl.textContent = editingId ? 'Картку артиста оновлено.' : 'Артиста додано до каталогу.';
+    statusEl.classList.remove('hidden');
+  } catch (err) {
+    statusEl.className = 'alert alert-error';
+    statusEl.textContent = 'Помилка збереження: ' + err.message;
+    statusEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = document.getElementById('editingArtistId').value ? 'Оновити артиста' : 'Зберегти артиста';
+  }
+}
+
+function startEditArtist(artistId) {
+  const artist = artistsData.find(a => String(a.id) === String(artistId));
+  if (!artist) return;
+
+  document.getElementById('editingArtistId').value = artist.id;
+  document.getElementById('artistName').value = artist.name || '';
+  document.getElementById('artistGenre').value = artist.genre || 'Інді / Альтернатива';
+  document.getElementById('artistCity').value = artist.city || '';
+  document.getElementById('artistImageUrl').value = artist.imageUrl || '';
+  document.getElementById('artistTopTrack').value = artist.topTrack || '';
+  document.getElementById('artistBio').value = artist.bio || '';
+  document.getElementById('artistSpotifyUrl').value = artist.spotifyUrl || '';
+  document.getElementById('artistYoutubeUrl').value = artist.youtubeUrl || '';
+  document.getElementById('artistInstagramUrl').value = artist.instagramUrl || '';
+
+  handleImageUrlPreview('artist');
+  document.getElementById('artistFormHeading').textContent = `Редагування: ${artist.name}`;
+  document.getElementById('saveArtistBtn').textContent = 'Оновити артиста';
+  document.getElementById('cancelEditArtistBtn').classList.remove('hidden');
+  document.getElementById('artistStatus').classList.add('hidden');
+  document.getElementById('adminArtistsPanel')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditArtist() {
+  document.getElementById('editingArtistId').value = '';
+  document.getElementById('newArtistForm').reset();
+  clearSelectedImage('artist');
+  document.getElementById('artistFormHeading').textContent = 'Додати артиста в каталог';
+  document.getElementById('saveArtistBtn').textContent = 'Зберегти артиста';
+  document.getElementById('cancelEditArtistBtn').classList.add('hidden');
+}
+
+async function deleteArtistFromGithub(artistId) {
+  if (!artistId) return;
+  if (!confirm('Видалити цього артиста з каталогу?')) return;
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const targetId = String(artistId);
+  const updatedArtists = artistsData.filter(a => String(a.id) !== targetId);
+
+  try {
+    await updateGithubJsonFile(
+      auth,
+      'data/artists.json',
+      updatedArtists,
+      `Видалено артиста з каталогу (${targetId})`
+    );
+    artistsData = updatedArtists;
+    if (document.getElementById('editingArtistId').value === targetId) {
+      cancelEditArtist();
+    }
+    populateArtistCityFilter();
+    renderArtists();
+    renderAdminArtistsList();
+  } catch (err) {
+    alert('Помилка видалення артиста: ' + err.message);
+  }
+}
+
+function renderAdminArtistsList() {
+  const listEl = document.getElementById('adminArtistsList');
+  if (!listEl) return;
+
+  if (artistsData.length === 0) {
+    listEl.innerHTML = '<p class="muted small">Каталог артистів поки порожній.</p>';
+    return;
+  }
+
+  listEl.innerHTML = artistsData.map((a, idx) => {
+    const safeId = escapeHtml(String(a.id ?? idx));
+    return `
+      <div class="admin-post-item">
+        <div>
+          <div class="admin-post-item-title">${escapeHtml(a.name)}</div>
+          <div class="muted small">${escapeHtml(a.genre || '')} • ${escapeHtml(a.city || '')}</div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-edit" data-artist-id="${safeId}" onclick="startEditArtist(this.dataset.artistId)">Редагувати</button>
+          <button type="button" class="btn btn-danger" data-artist-id="${safeId}" onclick="deleteArtistFromGithub(this.dataset.artistId)">Видалити</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== ПОСТИ ТА СТОРІНКИ (З РЕДАГУВАННЯМ) ====================
+
+async function publishPostToGithub(e) {
+  e.preventDefault();
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const btn = document.getElementById('publishBtn');
+  const statusEl = document.getElementById('publishStatus');
+  const editingId = document.getElementById('editingPostId').value.trim();
+
+  btn.disabled = true;
+  statusEl.classList.add('hidden');
+
+  try {
+    let finalImageUrl = document.getElementById('postImageUrl').value.trim();
+
+    if (pendingImageFiles.post) {
+      btn.textContent = 'Завантажуємо зображення у GitHub...';
+      finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.post, 'post');
+    }
+
+    btn.textContent = editingId ? 'Оновлюємо публікацію...' : 'Зберігаємо статтю в репозиторій...';
+
+    const existingPost = editingId ? postsData.find(p => String(p.id) === editingId) : null;
+
+    const postObj = {
+      id: editingId || ('post_' + Date.now()),
+      category: document.getElementById('postCategory').value,
+      title: document.getElementById('postTitle').value.trim(),
+      imageUrl: finalImageUrl,
+      excerpt: document.getElementById('postExcerpt').value.trim(),
+      youtubeUrl: document.getElementById('postYoutube').value.trim(),
+      tags: document.getElementById('postTags').value
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean),
+      content: document.getElementById('postContent').value.trim(),
+      date: existingPost?.date || new Date().toISOString().split('T')[0]
+    };
+
+    const updatedPosts = editingId
+      ? postsData.map(p => String(p.id) === editingId ? postObj : p)
+      : [postObj, ...postsData];
+
+    await updateGithubJsonFile(
+      auth,
+      'data/posts.json',
+      updatedPosts,
+      editingId ? `Оновлено пост: ${postObj.title}` : `Новий пост: ${postObj.title}`
+    );
+
+    postsData = updatedPosts;
+    cancelEditPost();
+    renderPosts();
+    renderAdminPostsList();
+
+    statusEl.className = 'alert alert-success';
+    statusEl.textContent = editingId ? 'Зміни у статті успішно збережено.' : 'Матеріал успішно опубліковано.';
+    statusEl.classList.remove('hidden');
+  } catch (err) {
+    statusEl.className = 'alert alert-error';
+    statusEl.textContent = 'Помилка збереження: ' + err.message;
+    statusEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = document.getElementById('editingPostId').value ? 'Зберегти зміни' : 'Опублікувати матеріал';
+  }
+}
+
+function startEditPost(postId) {
+  const post = postsData.find(p => String(p.id) === String(postId));
+  if (!post) return;
+
+  document.getElementById('editingPostId').value = post.id;
+  document.getElementById('postCategory').value = post.category || 'bands';
+  document.getElementById('postTitle').value = post.title || '';
+  document.getElementById('postImageUrl').value = post.imageUrl || '';
+  document.getElementById('postExcerpt').value = post.excerpt || '';
+  document.getElementById('postYoutube').value = post.youtubeUrl || '';
+  document.getElementById('postTags').value = (post.tags || []).join(', ');
+  document.getElementById('postContent').value = post.content || '';
+
+  handleImageUrlPreview('post');
+  document.getElementById('postFormHeading').textContent = 'Редагування публікації';
+  document.getElementById('publishBtn').textContent = 'Зберегти зміни';
+  document.getElementById('cancelEditPostBtn').classList.remove('hidden');
+  document.getElementById('publishStatus').classList.add('hidden');
+  document.getElementById('adminPostsPanel')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditPost() {
+  document.getElementById('editingPostId').value = '';
+  document.getElementById('newPostForm').reset();
+  clearSelectedImage('post');
+  document.getElementById('postFormHeading').textContent = 'Нова публікація';
+  document.getElementById('publishBtn').textContent = 'Опублікувати матеріал';
+  document.getElementById('cancelEditPostBtn').classList.add('hidden');
+}
+
+async function deletePostFromGithub(postId) {
+  if (!postId) return;
+  if (!confirm('Видалити цю публікацію з репозиторію?')) return;
+  const auth = getGithubAuth();
+  if (!auth) {
+    alert('Сесія адміністратора не активна. Увійдіть повторно.');
+    return;
+  }
+
+  const targetId = String(postId);
+  const updatedPosts = postsData.filter(p => String(p.id) !== targetId);
+
+  if (updatedPosts.length === postsData.length) {
+    alert('Пост із таким ID не знайдено у списку.');
+    return;
+  }
+
+  try {
+    await updateGithubJsonFile(
+      auth,
+      'data/posts.json',
+      updatedPosts,
+      `Видалено публікацію (${targetId})`
+    );
+    postsData = updatedPosts;
+    if (document.getElementById('editingPostId').value === targetId) {
+      cancelEditPost();
+    }
+    renderPosts();
+    renderAdminPostsList();
+  } catch (err) {
+    alert('Помилка видалення: ' + err.message);
+  }
+}
+
+function renderAdminPostsList() {
+  const listEl = document.getElementById('adminPostsList');
+  if (!listEl) return;
+
+  if (postsData.length === 0) {
+    listEl.innerHTML = '<p class="muted small">Публікацій поки немає.</p>';
+    return;
+  }
+
+  listEl.innerHTML = postsData.map((p, idx) => {
+    const safeId = escapeHtml(String(p.id ?? idx));
+    return `
+      <div class="admin-post-item">
+        <div>
+          <div class="admin-post-item-title">${escapeHtml(p.title)}</div>
+          <div class="muted small">${escapeHtml(getCategoryLabel(p.category))} • ${escapeHtml(p.date || '')} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-edit" data-post-id="${safeId}" onclick="startEditPost(this.dataset.postId)">Редагувати</button>
+          <button type="button" class="btn btn-danger" data-post-id="${safeId}" onclick="deletePostFromGithub(this.dataset.postId)">Видалити</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function createPageToGithub(e) {
+  e.preventDefault();
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const btn = document.getElementById('createPageBtn');
+  const statusEl = document.getElementById('pageStatus');
+  const editingId = document.getElementById('editingPageId').value.trim();
+
+  btn.disabled = true;
+  statusEl.classList.add('hidden');
+
+  try {
+    let finalImageUrl = document.getElementById('pageImageUrl').value.trim();
+
+    if (pendingImageFiles.page) {
+      btn.textContent = 'Завантажуємо зображення сторінки у GitHub...';
+      finalImageUrl = await uploadImageToGithub(auth, pendingImageFiles.page, 'page');
+    }
+
+    btn.textContent = editingId ? 'Оновлюємо сторінку...' : 'Створюємо сторінку...';
+
+    const existingPage = editingId ? pagesData.find(p => String(p.id) === editingId) : null;
+
+    const pageObj = {
+      id: editingId || ('page_' + Date.now()),
+      menuTitle: document.getElementById('pageMenuTitle').value.trim(),
+      fullTitle: document.getElementById('pageFullTitle').value.trim(),
+      subtitle: document.getElementById('pageSubtitle').value.trim(),
+      imageUrl: finalImageUrl,
+      youtubeUrl: document.getElementById('pageYoutube').value.trim(),
+      content: document.getElementById('pageContent').value.trim(),
+      allowPosts: document.getElementById('pageAllowPosts').checked,
+      date: existingPage?.date || new Date().toISOString().split('T')[0]
+    };
+
+    const updatedPages = editingId
+      ? pagesData.map(p => String(p.id) === editingId ? pageObj : p)
+      : [...pagesData, pageObj];
+
+    await updateGithubJsonFile(
+      auth,
+      'data/pages.json',
+      updatedPages,
+      editingId ? `Оновлено сторінку сайту: ${pageObj.menuTitle}` : `Створено нову сторінку сайту: ${pageObj.menuTitle}`
+    );
+
+    pagesData = updatedPages;
+    cancelEditPage();
+
+    renderCustomNavigation();
+    updatePostCategorySelect();
+    renderAdminPagesList();
+
+    statusEl.className = 'alert alert-success';
+    statusEl.textContent = editingId
+      ? `Сторінку «${pageObj.menuTitle}» оновлено!`
+      : `Сторінку «${pageObj.menuTitle}» створено! Кнопка вже з'явилася у верхньому меню.`;
+    statusEl.classList.remove('hidden');
+  } catch (err) {
+    statusEl.className = 'alert alert-error';
+    statusEl.textContent = 'Помилка збереження сторінки: ' + err.message;
+    statusEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = document.getElementById('editingPageId').value ? 'Зберегти зміни' : 'Створити сторінку';
+  }
+}
+
+function startEditPage(pageId) {
+  const page = pagesData.find(p => String(p.id) === String(pageId));
+  if (!page) return;
+
+  document.getElementById('editingPageId').value = page.id;
+  document.getElementById('pageMenuTitle').value = page.menuTitle || '';
+  document.getElementById('pageFullTitle').value = page.fullTitle || '';
+  document.getElementById('pageSubtitle').value = page.subtitle || '';
+  document.getElementById('pageImageUrl').value = page.imageUrl || '';
+  document.getElementById('pageYoutube').value = page.youtubeUrl || '';
+  document.getElementById('pageContent').value = page.content || '';
+  document.getElementById('pageAllowPosts').checked = page.allowPosts !== false;
+
+  handleImageUrlPreview('page');
+  document.getElementById('pageFormHeading').textContent = `Редагування: ${page.menuTitle}`;
+  document.getElementById('createPageBtn').textContent = 'Зберегти зміни';
+  document.getElementById('cancelEditPageBtn').classList.remove('hidden');
+  document.getElementById('pageStatus').classList.add('hidden');
+  document.getElementById('adminPagesPanel')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditPage() {
+  document.getElementById('editingPageId').value = '';
+  document.getElementById('newPageForm').reset();
+  document.getElementById('pageAllowPosts').checked = true;
+  clearSelectedImage('page');
+  document.getElementById('pageFormHeading').textContent = 'Нова сторінка в меню';
+  document.getElementById('createPageBtn').textContent = 'Створити сторінку';
+  document.getElementById('cancelEditPageBtn').classList.add('hidden');
+}
+
+async function deletePageFromGithub(pageId) {
+  if (!pageId) return;
+  if (!confirm('Видалити цю сторінку з меню та репозиторію?')) return;
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const targetId = String(pageId);
+  const updatedPages = pagesData.filter(p => String(p.id) !== targetId);
+
+  try {
+    await updateGithubJsonFile(
+      auth,
+      'data/pages.json',
+      updatedPages,
+      `Видалено сторінку сайту (${targetId})`
+    );
+    pagesData = updatedPages;
+    if (document.getElementById('editingPageId').value === targetId) {
+      cancelEditPage();
+    }
+    renderCustomNavigation();
+    updatePostCategorySelect();
+    renderAdminPagesList();
+  } catch (err) {
+    alert('Помилка видалення сторінки: ' + err.message);
+  }
+}
+
+function renderAdminPagesList() {
+  const listEl = document.getElementById('adminPagesList');
+  if (!listEl) return;
+
+  if (pagesData.length === 0) {
+    listEl.innerHTML = '<p class="muted small">Користувацьких сторінок ще немає. Створіть першу зліва!</p>';
+    return;
+  }
+
+  listEl.innerHTML = pagesData.map((p, idx) => {
+    const safeId = escapeHtml(String(p.id ?? idx));
+    return `
+      <div class="admin-post-item">
+        <div>
+          <div class="admin-post-item-title">${escapeHtml(p.menuTitle)}</div>
+          <div class="muted small">${escapeHtml(p.fullTitle)} • ${escapeHtml(p.date || '')} ${p.imageUrl ? '• 🖼️ з фото' : ''}</div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" data-page-id="${safeId}" onclick="switchTab(this.dataset.pageId)">Відкрити</button>
+          <button type="button" class="btn btn-edit" data-page-id="${safeId}" onclick="startEditPage(this.dataset.pageId)">Редагувати</button>
+          <button type="button" class="btn btn-danger" data-page-id="${safeId}" onclick="deletePageFromGithub(this.dataset.pageId)">Видалити</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function syncFromGithub() {
+  await loadInitialData();
+  renderCustomNavigation();
+  updatePostCategorySelect();
+  renderPosts();
+  populateArtistCityFilter();
+  renderArtists();
+  renderSurveyStats();
+  renderFeedbackList();
+  renderAdminPostsList();
+  renderAdminArtistsList();
+  renderAdminPagesList();
+  renderAdminFeedbacksList();
+  alert('Дані успішно оновлено!');
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+```[cite: 30]
