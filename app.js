@@ -339,10 +339,11 @@ function getCategoryLabel(catKey) {
 }
 
 let isRestoringFromUrl = false;
+const ROUTE_STORAGE_KEY = 'pum_media_active_route_v1';
 
 function getRouteFromHash() {
   const rawHash = window.location.hash.replace(/^#/, '').trim();
-  if (!rawHash) return { tab: 'home', postId: null };
+  if (!rawHash) return null;
   if (rawHash.startsWith('post=')) {
     const parts = rawHash.split('&');
     const postId = decodeURIComponent(parts[0].replace('post=', ''));
@@ -353,36 +354,71 @@ function getRouteFromHash() {
   return { tab: decodeURIComponent(rawHash), postId: null };
 }
 
+function saveActiveRouteState(tab, postId = null) {
+  const state = {
+    tab: tab || currentTab || 'home',
+    postId: postId ? String(postId) : null,
+    tagFilter: selectedTagFilter || '',
+    artistGenre: selectedArtistGenre || '',
+    showSavedOnly: Boolean(showSavedOnly),
+    surveyCrossFilter: surveyCrossFilter || null,
+    updatedAt: Date.now()
+  };
+  try {
+    sessionStorage.setItem(ROUTE_STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function readSavedRouteState() {
+  try {
+    const raw = sessionStorage.getItem(ROUTE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function updateUrlHash(tab, postId = null) {
+  const normalizedTab = tab || 'home';
+  saveActiveRouteState(normalizedTab, postId);
+
   let newHash = '';
   if (postId) {
-    newHash = `#post=${encodeURIComponent(postId)}&tab=${encodeURIComponent(tab || 'home')}`;
-  } else if (tab && tab !== 'home') {
-    newHash = `#${encodeURIComponent(tab)}`;
+    newHash = `#post=${encodeURIComponent(postId)}&tab=${encodeURIComponent(normalizedTab)}`;
+  } else if (normalizedTab !== 'home') {
+    newHash = `#${encodeURIComponent(normalizedTab)}`;
   }
 
   if (window.location.hash !== newHash) {
-    if (newHash) {
-      history.replaceState(null, '', newHash);
-    } else {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
+    try {
+      if (newHash) {
+        history.replaceState(null, '', newHash);
+      } else {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } catch (e) {
+      if (newHash) window.location.hash = newHash;
     }
   }
 }
 
 function saveScrollPosition() {
-  const scrollKey = 'ua_music_scroll_' + (window.location.hash || '#home');
-  sessionStorage.setItem(scrollKey, String(window.scrollY));
+  const scrollKey = 'pum_media_scroll_' + (currentTab || 'home');
+  try {
+    sessionStorage.setItem(scrollKey, String(window.scrollY));
+  } catch (e) {}
 }
 
 function restoreScrollPosition() {
-  const scrollKey = 'ua_music_scroll_' + (window.location.hash || '#home');
-  const savedY = sessionStorage.getItem(scrollKey);
-  if (savedY !== null) {
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: parseInt(savedY, 10) || 0, behavior: 'instant' });
-    });
-  }
+  const scrollKey = 'pum_media_scroll_' + (currentTab || 'home');
+  try {
+    const savedY = sessionStorage.getItem(scrollKey);
+    if (savedY !== null) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: parseInt(savedY, 10) || 0, behavior: 'instant' });
+      });
+    }
+  } catch (e) {}
 }
 
 function updateScrollIndicators() {
@@ -423,33 +459,58 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('beforeunload', () => {
   saveScrollPosition();
+  const openModalPostId = document.getElementById('postModal')?.dataset?.openPostId || null;
+  saveActiveRouteState(currentTab, openModalPostId);
 });
 
 window.addEventListener('hashchange', () => {
+  if (isRestoringFromUrl) return;
   applyRouteFromHash(false);
 });
 
 function applyRouteFromHash(shouldRestoreScroll = true) {
   isRestoringFromUrl = true;
-  const route = getRouteFromHash();
+  const hashRoute = getRouteFromHash();
+  const savedRoute = readSavedRouteState();
+  const route = hashRoute || savedRoute || { tab: 'home', postId: null };
+
+  if (savedRoute && (!hashRoute || hashRoute.tab === savedRoute.tab)) {
+    selectedTagFilter = savedRoute.tagFilter || '';
+    selectedArtistGenre = savedRoute.artistGenre || '';
+    showSavedOnly = Boolean(savedRoute.showSavedOnly);
+    surveyCrossFilter = savedRoute.surveyCrossFilter || null;
+    const savedBtn = document.getElementById('savedOnlyBtn');
+    if (savedBtn) savedBtn.classList.toggle('active', showSavedOnly);
+  }
 
   const validStaticTabs = ['home', 'artists', 'bands', 'analytics', 'survey', 'admin'];
   const isCustomPage = pagesData.some(p => p.id === route.tab);
   const targetTab = (validStaticTabs.includes(route.tab) || isCustomPage) ? route.tab : 'home';
 
-  switchTab(targetTab, { skipHashUpdate: true, preserveScroll: shouldRestoreScroll });
+  switchTab(targetTab, {
+    skipHashUpdate: true,
+    preserveScroll: shouldRestoreScroll,
+    preserveFilters: true
+  });
+
+  // Синхронізуємо URL-хеш із відновленою вкладкою
+  updateUrlHash(targetTab, route.postId || null);
 
   if (route.postId) {
     openPostModal(route.postId, { skipHashUpdate: true });
   } else {
-    document.getElementById('postModal')?.classList.add('hidden');
+    const modal = document.getElementById('postModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      delete modal.dataset.openPostId;
+    }
   }
 
   if (shouldRestoreScroll) {
     setTimeout(() => {
       restoreScrollPosition();
       isRestoringFromUrl = false;
-    }, 60);
+    }, 80);
   } else {
     isRestoringFromUrl = false;
   }
@@ -2748,7 +2809,7 @@ function updatePostCategorySelect() {
 
 function switchTab(tab, options = {}) {
   const prevTab = currentTab;
-  if (prevTab !== tab) {
+  if (prevTab !== tab && !options.preserveFilters) {
     selectedTagFilter = '';
   }
   currentTab = tab;
@@ -2924,6 +2985,8 @@ function openPostModal(id, options = {}) {
     : 'cat-platforms';
   const saved = isPostSaved(post.id);
 
+  const postModalEl = document.getElementById('postModal');
+  if (postModalEl) postModalEl.dataset.openPostId = String(id);
   document.getElementById('modalBody').innerHTML = `
     <div class="post-meta" style="margin-right: 44px; flex-wrap: wrap;">
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -2964,7 +3027,11 @@ function openPostModal(id, options = {}) {
 }
 
 function closePostModal() {
-  document.getElementById('postModal').classList.add('hidden');
+  const postModalEl = document.getElementById('postModal');
+  if (postModalEl) {
+    postModalEl.classList.add('hidden');
+    delete postModalEl.dataset.openPostId;
+  }
   document.getElementById('modalBody').innerHTML = '';
   updateUrlHash(currentTab, null);
 }
@@ -3040,6 +3107,7 @@ async function submitSurvey(e) {
 
   form.reset();
   document.getElementById('surveySuccessMsg').classList.remove('hidden');
+  saveActiveRouteState(currentTab, null);
   renderSurveyStats();
   renderAnalyticsView();
 }
@@ -3050,12 +3118,14 @@ function toggleSurveyCrossFilter(key, value) {
   } else {
     surveyCrossFilter = { key, value };
   }
+  saveActiveRouteState(currentTab, null);
   renderSurveyStats();
   renderAnalyticsView();
 }
 
 function clearSurveyCrossFilter() {
   surveyCrossFilter = null;
+  saveActiveRouteState(currentTab, null);
   renderSurveyStats();
   renderAnalyticsView();
 }
