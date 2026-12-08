@@ -597,6 +597,7 @@ function refreshAllViews() {
   renderAdminPostsList();
   renderAdminArtistsList();
   renderAdminPagesList();
+  renderAdminChartsList();
   renderAdminFeedbacksList();
 }
 
@@ -1149,9 +1150,9 @@ function openPostModal(id, options = {}) {
       const relArtist = findRelatedArtistForPost(post);
       if (!relArtist) return '';
       return `
-        <div class="card" style="margin-top: 24px; padding: 18px; background: var(--bg-input); display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;">
+        <div class="card" style="margin-top: 24px; padding: 18px; background: var(--bg-input); border: 1.5px solid var(--border-strong); display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;">
           <div>
-            <div class="mono-label" style="color: var(--accent-primary); margin-bottom: 4px;">ПРОФІЛЬ У КАТАЛОЗІ СЦЕНИ</div>
+            <div class="mono-label" style="color: var(--accent-primary); margin-bottom: 4px;">🎤 ПРОФІЛЬ У КАТАЛОЗІ СЦЕНИ</div>
             <strong style="font-size: 16px;">${escapeHtml(relArtist.name)}</strong>
             <span class="muted small"> • ${escapeHtml(relArtist.genre)} • ${escapeHtml(relArtist.city)}</span>
           </div>
@@ -1159,6 +1160,7 @@ function openPostModal(id, options = {}) {
         </div>
       `;
     })()}
+    ${renderRelatedPostsHtml(post)}
   `;
 
   document.getElementById('postModal').classList.remove('hidden');
@@ -1383,6 +1385,7 @@ function renderSurveyStats() {
 
 function renderAnalyticsView() {
   renderYoutubeDynamicsTable();
+  renderChartLeaders();
   populateTop50Genres();
   renderTop50Table();
 
@@ -1535,6 +1538,305 @@ function renderTop50Table() {
   }).join('');
 }
 
+function renderRelatedPostsHtml(currentPost) {
+  if (!currentPost || !Array.isArray(postsData) || postsData.length < 2) return '';
+  const currentTags = (currentPost.tags || []).map(t => t.toLowerCase().trim());
+
+  const scored = postsData
+    .filter(p => String(p.id) !== String(currentPost.id))
+    .map(p => {
+      let score = 0;
+      if (p.category === currentPost.category) score += 2;
+      const pTags = (p.tags || []).map(t => t.toLowerCase().trim());
+      pTags.forEach(t => {
+        if (currentTags.includes(t)) score += 3;
+      });
+      return { post: p, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+
+  if (scored.length === 0) return '';
+
+  return `
+    <div class="related-posts-box">
+      <div class="mono-label" style="color: var(--accent-primary);">📚 ЧИТАТИ ТАКОЖ • СХОЖІ ПУБЛІКАЦІЇ</div>
+      <div class="related-posts-grid">
+        ${scored.map(({ post }) => `
+          <div class="related-post-mini" onclick="openPostModal('${escapeHtml(String(post.id))}')">
+            <div>
+              <div class="mono-label muted" style="font-size: 10.5px; margin-bottom: 5px;">${escapeHtml(getCategoryLabel(post.category))}</div>
+              <div class="related-post-mini-title">${escapeHtml(post.title)}</div>
+            </div>
+            <div class="mono-label" style="font-size: 11px; color: var(--accent-primary);">Читати статтю →</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+let activeLeaderArtistFilter = '';
+
+function splitChartArtists(artistField) {
+  if (!artistField) return [];
+  // Розбиваємо колаборації типу "YAKTAK ft. KOLA", "alyona alyona & Jerry Heil", "Воплі Відоплясова / Макс Барських"
+  return String(artistField)
+    .split(/\s+(?:ft\.|feat\.|&|\/)\s+/i)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+function renderChartLeaders() {
+  const grid = document.getElementById('chartLeadersGrid');
+  const clearBtn = document.getElementById('clearLeaderFilterBtn');
+  if (!grid) return;
+
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !activeLeaderArtistFilter);
+  }
+
+  const list = (chartsData && Array.isArray(chartsData.top50)) ? chartsData.top50 : [];
+  const statsMap = {};
+
+  list.forEach(item => {
+    const views = Number(item.viewsMln) || 0;
+    const names = splitChartArtists(item.artist);
+    names.forEach(rawName => {
+      // Нормалізуємо регістр (наприклад SKOFKA / Skofka)
+      const normKey = rawName.toLowerCase();
+      if (!statsMap[normKey]) {
+        statsMap[normKey] = { name: rawName, hits: 0, totalViews: 0 };
+      }
+      statsMap[normKey].hits += 1;
+      statsMap[normKey].totalViews += views;
+    });
+  });
+
+  const leaders = Object.values(statsMap)
+    .sort((a, b) => (b.hits - a.hits) || (b.totalViews - a.totalViews))
+    .slice(0, 8);
+
+  grid.innerHTML = leaders.map((leader, idx) => {
+    const isSelected = activeLeaderArtistFilter.toLowerCase() === leader.name.toLowerCase();
+    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+    return `
+      <div class="leader-card ${isSelected ? 'active-leader' : ''}"
+           data-artist-name="${escapeHtml(leader.name)}"
+           onclick="filterTop50ByArtist(this.dataset.artistName)"
+           title="Натисніть, щоб показати всі треки цього виконавця у Топ-50">
+        <div class="leader-card-top">
+          <span class="leader-name">${escapeHtml(leader.name)}</span>
+          <span class="kpi-sticker">${medal}</span>
+        </div>
+        <div class="leader-stats-row">
+          <span>🎵 ${leader.hits} ${leader.hits === 1 ? 'трек' : leader.hits < 5 ? 'треки' : 'треків'}</span>
+          <span style="color: var(--accent-primary); font-weight: 700;">~${leader.totalViews.toFixed(1)} млн</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterTop50ByArtist(artistName) {
+  const searchInput = document.getElementById('top50SearchInput');
+  if (!artistName || activeLeaderArtistFilter.toLowerCase() === artistName.toLowerCase()) {
+    activeLeaderArtistFilter = '';
+    if (searchInput) searchInput.value = '';
+  } else {
+    activeLeaderArtistFilter = artistName;
+    if (searchInput) searchInput.value = artistName;
+  }
+  renderChartLeaders();
+  renderTop50Table();
+
+  if (activeLeaderArtistFilter) {
+    const anchor = document.getElementById('top50CardAnchor');
+    if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function exportTop50ToCsv() {
+  const list = (chartsData && Array.isArray(chartsData.top50)) ? [...chartsData.top50] : [];
+  if (list.length === 0) {
+    alert('Таблиця Топ-50 порожня.');
+    return;
+  }
+  list.sort((a, b) => (a.rank || 999) - (b.rank || 999));
+
+  const escapeCsvCell = (val) => {
+    const s = String(val ?? '').replace(/"/g, '""');
+    return `"${s}"`;
+  };
+
+  const headers = ['Позиція', 'Рік', 'Виконавець / Гурт', 'Назва треку', 'Дата релізу', 'Перегляди (млн)', 'Жанр / Напрям', 'Примітки'];
+  const rows = list.map(item => [
+    item.rank,
+    item.year,
+    item.artist,
+    item.title,
+    item.releaseDate || '',
+    item.viewsMln ?? '',
+    item.genre || '',
+    item.note || ''
+  ].map(escapeCsvCell).join(';'));
+
+  // BOM ﻿ для коректного відображення кирилиці у Microsoft Excel
+  const csvContent = '﻿' + [headers.map(escapeCsvCell).join(';'), ...rows].join('
+');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pum-media-ua-top50-${new Date().toISOString().split('T')[0]}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function renderAdminChartsList() {
+  const container = document.getElementById('adminChartsList');
+  if (!container) return;
+  const list = (chartsData && Array.isArray(chartsData.top50)) ? [...chartsData.top50] : [];
+  list.sort((a, b) => (a.rank || 999) - (b.rank || 999));
+
+  if (list.length === 0) {
+    container.innerHTML = '<p class="muted">Список Топ-50 порожній.</p>';
+    return;
+  }
+
+  container.innerHTML = list.map(item => `
+    <div class="admin-post-item">
+      <div>
+        <strong>#${item.rank} • ${escapeHtml(item.artist)} — «${escapeHtml(item.title)}»</strong>
+        <div class="muted small">${escapeHtml(String(item.year))} • ~${Number(item.viewsMln || 0).toFixed(1)} млн переглядів • ${escapeHtml(item.genre || '')}</div>
+      </div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-edit" onclick="startEditChartTrack(${Number(item.rank)})">Редагувати</button>
+        <button type="button" class="btn btn-danger" onclick="deleteChartTrackFromGithub(${Number(item.rank)})">Видалити</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function startEditChartTrack(rank) {
+  const list = (chartsData && Array.isArray(chartsData.top50)) ? chartsData.top50 : [];
+  const item = list.find(t => Number(t.rank) === Number(rank));
+  if (!item) return;
+
+  document.getElementById('editingChartRank').value = String(item.rank);
+  document.getElementById('chartRank').value = item.rank;
+  document.getElementById('chartYear').value = item.year || '';
+  document.getElementById('chartArtist').value = item.artist || '';
+  document.getElementById('chartTitle').value = item.title || '';
+  document.getElementById('chartReleaseDate').value = item.releaseDate || '';
+  document.getElementById('chartViewsMln').value = item.viewsMln ?? '';
+  document.getElementById('chartGenre').value = item.genre || '';
+  document.getElementById('chartNote').value = item.note || '';
+
+  document.getElementById('chartFormHeading').textContent = `Редагування позиції #${item.rank}`;
+  document.getElementById('saveChartTrackBtn').textContent = 'Зберегти зміни треку';
+  document.getElementById('cancelEditChartBtn').classList.remove('hidden');
+}
+
+function cancelEditChartTrack() {
+  const form = document.getElementById('chartTrackForm');
+  if (form) form.reset();
+  document.getElementById('editingChartRank').value = '';
+  document.getElementById('chartFormHeading').textContent = 'Додати або оновити трек у Топ-50';
+  document.getElementById('saveChartTrackBtn').textContent = 'Зберегти трек у чарт';
+  document.getElementById('cancelEditChartBtn').classList.add('hidden');
+}
+
+async function saveChartTrackToGithub(e) {
+  e.preventDefault();
+  const auth = getGithubAuth();
+  if (!auth) return;
+
+  const btn = document.getElementById('saveChartTrackBtn');
+  const statusEl = document.getElementById('chartStatus');
+  const editingRank = document.getElementById('editingChartRank').value.trim();
+
+  btn.disabled = true;
+  statusEl.classList.add('hidden');
+
+  try {
+    if (!chartsData) chartsData = getDefaultChartsFallback();
+    const currentList = Array.isArray(chartsData.top50) ? [...chartsData.top50] : [];
+
+    const newItem = {
+      rank: parseInt(document.getElementById('chartRank').value, 10) || 1,
+      year: document.getElementById('chartYear').value.trim(),
+      artist: document.getElementById('chartArtist').value.trim(),
+      title: document.getElementById('chartTitle').value.trim(),
+      releaseDate: document.getElementById('chartReleaseDate').value.trim(),
+      viewsMln: parseFloat(document.getElementById('chartViewsMln').value) || 0,
+      genre: document.getElementById('chartGenre').value.trim(),
+      note: document.getElementById('chartNote').value.trim()
+    };
+
+    const filteredList = currentList.filter(t => {
+      if (editingRank && Number(t.rank) === Number(editingRank)) return false;
+      if (Number(t.rank) === newItem.rank) return false;
+      return true;
+    });
+
+    filteredList.push(newItem);
+    filteredList.sort((a, b) => (a.rank || 999) - (b.rank || 999));
+
+    const updatedCharts = { ...chartsData, top50: filteredList };
+
+    btn.textContent = 'Оновлюємо data/charts.json...';
+    await updateGithubJsonFile(
+      auth,
+      'data/charts.json',
+      updatedCharts,
+      `Чарт Топ-50: оновлено #${newItem.rank} ${newItem.artist} - ${newItem.title}`
+    );
+
+    chartsData = updatedCharts;
+    cancelEditChartTrack();
+    renderAnalyticsView();
+    renderAdminChartsList();
+
+    statusEl.className = 'alert alert-success';
+    statusEl.textContent = `Позицію #${newItem.rank} (${newItem.artist} — «${newItem.title}») збережено.`;
+    statusEl.classList.remove('hidden');
+  } catch (err) {
+    statusEl.className = 'alert alert-error';
+    statusEl.textContent = 'Помилка збереження чарту: ' + err.message;
+    statusEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = document.getElementById('editingChartRank').value ? 'Зберегти зміни треку' : 'Зберегти трек у чарт';
+  }
+}
+
+async function deleteChartTrackFromGithub(rank) {
+  if (!confirm(`Видалити позицію #${rank} із рейтингу Топ-50?`)) return;
+  const auth = getGithubAuth();
+  if (!auth || !chartsData) return;
+
+  try {
+    const updatedList = (chartsData.top50 || []).filter(t => Number(t.rank) !== Number(rank));
+    const updatedCharts = { ...chartsData, top50: updatedList };
+
+    await updateGithubJsonFile(
+      auth,
+      'data/charts.json',
+      updatedCharts,
+      `Чарт Топ-50: видалено позицію #${rank}`
+    );
+
+    chartsData = updatedCharts;
+    renderAnalyticsView();
+    renderAdminChartsList();
+  } catch (err) {
+    alert('Помилка видалення з чарту: ' + err.message);
+  }
+}
+
 // ==================== КРИПТОГРАФІЯ ====================
 
 async function sha256Hex(text) {
@@ -1615,21 +1917,25 @@ function checkAdminStatus() {
 function switchAdminSubTab(subTab) {
   const postsPanel = document.getElementById('adminPostsPanel');
   const artistsPanel = document.getElementById('adminArtistsPanel');
+  const chartsPanel = document.getElementById('adminChartsPanel');
   const pagesPanel = document.getElementById('adminPagesPanel');
   const feedbacksPanel = document.getElementById('adminFeedbacksPanel');
 
   const postsBtn = document.getElementById('subTabPostsBtn');
   const artistsBtn = document.getElementById('subTabArtistsBtn');
+  const chartsBtn = document.getElementById('subTabChartsBtn');
   const pagesBtn = document.getElementById('subTabPagesBtn');
   const feedbacksBtn = document.getElementById('subTabFeedbacksBtn');
 
   postsPanel.classList.toggle('hidden', subTab !== 'posts');
   if (artistsPanel) artistsPanel.classList.toggle('hidden', subTab !== 'artists');
+  if (chartsPanel) chartsPanel.classList.toggle('hidden', subTab !== 'charts');
   pagesPanel.classList.toggle('hidden', subTab !== 'pages');
   feedbacksPanel.classList.toggle('hidden', subTab !== 'feedbacks');
 
   postsBtn.className = subTab === 'posts' ? 'btn btn-primary' : 'btn btn-secondary';
   if (artistsBtn) artistsBtn.className = subTab === 'artists' ? 'btn btn-primary' : 'btn btn-secondary';
+  if (chartsBtn) chartsBtn.className = subTab === 'charts' ? 'btn btn-primary' : 'btn btn-secondary';
   pagesBtn.className = subTab === 'pages' ? 'btn btn-primary' : 'btn btn-secondary';
   feedbacksBtn.className = subTab === 'feedbacks' ? 'btn btn-primary' : 'btn btn-secondary';
 }
@@ -1976,6 +2282,7 @@ function openArtistModal(artistId) {
     <div class="post-meta" style="margin-right: 44px; justify-content: flex-start; gap: 10px;">
       <span class="cat-badge cat-bands">${escapeHtml(artist.genre || 'Сцена')}</span>
       <span class="read-time-pill">📍 ${escapeHtml(artist.city || 'Україна')}</span>
+      <button type="button" class="share-link-btn" onclick="copyShareUrl('#artists')">🔗 Поділитися</button>
     </div>
     <h2 style="font-size: 26px; margin-bottom: 10px;">${escapeHtml(artist.name)}</h2>
     ${artist.topTrack ? `<div class="artist-track-pill"><span>🎵</span><span><b>Ключовий реліз:</b> ${escapeHtml(artist.topTrack)}</span></div>` : ''}

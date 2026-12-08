@@ -2101,3 +2101,109 @@ body {
 .admin-grid > .card {
   border: 1.5px solid var(--border-strong) !important;
 }
+
+/* ==================== CHART LEADERS & RELATED POSTS ==================== */
+.chart-leaders-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.leader-card {
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 11px;
+  padding: 13px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.leader-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary);
+}
+
+.leader-card.active-leader {
+  border-color: var(--accent-primary);
+  background: rgba(245, 197, 24, 0.11);
+}
+
+.leader-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.leader-name {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--text-primary);
+}
+
+.leader-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.related-posts-box {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1.5px solid var(--border-strong);
+}
+
+.related-posts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.related-post-mini {
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 13px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.related-post-mini:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary);
+}
+
+.related-post-mini-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+@media (max-width: 960px) {
+  .chart-leaders-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .related-posts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .chart-leaders-grid {
+    grid-template-columns: 1fr;
+  }
+}

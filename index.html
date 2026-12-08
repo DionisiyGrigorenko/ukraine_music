@@ -199,6 +199,7 @@
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
             <h2>Каталог артистів</h2>
             <span class="sticker-pill sticker-gold" id="artistsCountBadge">🎶 Виконавці</span>
+            <button type="button" class="share-link-btn" onclick="copyShareUrl('#artists')">🔗 Поділитися</button>
           </div>
           <p class="muted">Виконавці нової хвилі, інді-гурти, електроніка та хіп-хоп за жанрами й містами</p>
         </div>
@@ -321,6 +322,7 @@
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <span class="sticker-pill sticker-gold">🇺🇦 YouTube Україна • 2022–2026</span>
+            <button type="button" class="share-link-btn" onclick="copyShareUrl('#analytics')">🔗 Поділитися</button>
           </div>
         </div>
 
@@ -394,14 +396,30 @@
         </div>
       </div>
 
+      <!-- CHART LEADERS BLOCK -->
       <div class="card" style="margin-bottom: 28px;">
+        <div class="results-header" style="align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+          <div>
+            <div class="mono-label section-kicker">⭐ ЗВЕДЕНИЙ РЕЙТИНГ ВИКОНАВЦІВ • ТОП-50 YOUTUBE</div>
+            <h3 style="font-size: 22px; margin-bottom: 6px;">👑 Лідери чарту за кількістю хітів та переглядами</h3>
+            <p class="muted small">Автоматичний підрахунок присутності артистів у Топ-50 (включно зі спільними фітами). Натисніть на картку виконавця, щоб відфільтрувати його треки в таблиці нижче.</p>
+          </div>
+          <button type="button" id="clearLeaderFilterBtn" class="btn btn-secondary hidden" style="padding: 6px 12px; font-size: 12.5px;" onclick="filterTop50ByArtist('')">Скинути фільтр артиста ✕</button>
+        </div>
+        <div id="chartLeadersGrid" class="chart-leaders-grid"></div>
+      </div>
+
+      <div class="card" style="margin-bottom: 28px;" id="top50CardAnchor">
         <div class="results-header" style="align-items: flex-start; gap: 16px; flex-wrap: wrap;">
           <div>
             <div class="mono-label section-kicker">🔥 РЕЙТИНГ ТРЕКІВ ТА ВИКОНАВЦІВ • YOUTUBE 2022–2026</div>
             <h3 style="font-size: 22px; margin-bottom: 6px;">🏆 Топ-50 найпопулярніших українських треків і кліпів</h3>
             <p class="muted small">Фільтруйте за роком або жанром, шукайте конкретного виконавця чи сортуйте за кількістю переглядів (млн).</p>
           </div>
-          <span class="sticker-pill sticker-gold" id="top50CountBadge">🎵 50 треків</span>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span class="sticker-pill sticker-gold" id="top50CountBadge">🎵 50 треків</span>
+            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;" onclick="exportTop50ToCsv()">📥 Експорт у CSV</button>
+          </div>
         </div>
 
         <div class="chart-toolbar">
@@ -556,7 +574,10 @@
         <div class="card survey-results-card survey-bordered-card">
           <div class="results-header">
             <h3>📊 Результати в реальному часі</h3>
-            <span class="sticker-pill sticker-gold" id="totalResponsesBadge">🗳️ 0 голосів</span>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span class="sticker-pill sticker-gold" id="totalResponsesBadge">🗳️ 0 голосів</span>
+              <button type="button" class="share-link-btn" onclick="copyShareUrl('#survey')">🔗 Поділитися</button>
+            </div>
           </div>
           <p class="muted small">Натисніть на будь-який показник нижче, щоб відфільтрувати статистику за цією групою слухачів.</p>
 
@@ -646,6 +667,7 @@
         <div class="admin-subtabs">
           <button id="subTabPostsBtn" class="btn btn-primary" onclick="switchAdminSubTab('posts')">📝 Публікації</button>
           <button id="subTabArtistsBtn" class="btn btn-secondary" onclick="switchAdminSubTab('artists')">🎤 Артисти</button>
+          <button id="subTabChartsBtn" class="btn btn-secondary" onclick="switchAdminSubTab('charts')">🏆 Чарт Топ-50</button>
           <button id="subTabPagesBtn" class="btn btn-secondary" onclick="switchAdminSubTab('pages')">📑 Сторінки меню</button>
           <button id="subTabFeedbacksBtn" class="btn btn-secondary" onclick="switchAdminSubTab('feedbacks')">💬 Відгуки читачів</button>
         </div>
@@ -874,6 +896,74 @@
             <h3>Активні сторінки меню</h3>
             <p class="muted small">Додаткові розділи верхньої панелі.</p>
             <div id="adminPagesList" class="admin-posts-list"></div>
+          </div>
+        </div>
+
+        <!-- SUBTAB: CHARTS TOP-50 -->
+        <div id="adminChartsPanel" class="admin-grid hidden">
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h3 id="chartFormHeading">Додати або оновити трек у Топ-50</h3>
+              <button type="button" id="cancelEditChartBtn" class="btn btn-secondary hidden" style="padding: 5px 10px; font-size: 12px;" onclick="cancelEditChartTrack()">Скасувати редагування</button>
+            </div>
+            <p class="muted small">Зміни зберігаються у <code>data/charts.json</code> через GitHub API або доступні для експорту у CSV.</p>
+
+            <form id="chartTrackForm" onsubmit="saveChartTrackToGithub(event)">
+              <input type="hidden" id="editingChartRank" value="" />
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                  <label>Позиція в чарті (№):</label>
+                  <input type="number" id="chartRank" min="1" max="100" placeholder="1" required />
+                </div>
+                <div class="form-group">
+                  <label>Рік / період:</label>
+                  <input type="text" id="chartYear" placeholder="2026" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Виконавець / Гурт:</label>
+                <input type="text" id="chartArtist" placeholder="Наприклад: KOLA & YAKTAK" required />
+              </div>
+
+              <div class="form-group">
+                <label>Назва треку:</label>
+                <input type="text" id="chartTitle" placeholder="Наприклад: Світанок" required />
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                  <label>Дата релізу:</label>
+                  <input type="text" id="chartReleaseDate" placeholder="2026-01-16" />
+                </div>
+                <div class="form-group">
+                  <label>Перегляди (млн):</label>
+                  <input type="number" id="chartViewsMln" step="0.1" min="0" placeholder="12.5" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Жанр / Напрям:</label>
+                <input type="text" id="chartGenre" placeholder="Поп / Інді-поп / Рок" required />
+              </div>
+
+              <div class="form-group">
+                <label>Примітка редакції:</label>
+                <input type="text" id="chartNote" placeholder="Короткий опис досягнення треку" />
+              </div>
+
+              <button type="submit" id="saveChartTrackBtn" class="btn btn-primary btn-full">Зберегти трек у чарт</button>
+            </form>
+            <div id="chartStatus" class="alert hidden" style="margin-top: 12px;"></div>
+          </div>
+
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+              <h3>Поточний список Топ-50</h3>
+              <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="exportTop50ToCsv()">📥 Завантажити CSV</button>
+            </div>
+            <p class="muted small" style="margin-bottom: 12px;">Натисніть «Редагувати», щоб оновити перегляди чи позицію, або видаліть запис.</p>
+            <div id="adminChartsList" class="admin-posts-list" style="max-height: 620px; overflow-y: auto;"></div>
           </div>
         </div>
 
