@@ -44,6 +44,7 @@
         <button class="nav-btn" data-tab="artists" onclick="switchTab('artists')">Артисти</button>
         <button class="nav-btn" data-tab="bands" onclick="switchTab('bands')">Сцена та гурти</button>
         <span id="customNavLinks" style="display: contents;"></span>
+        <button class="nav-btn" data-tab="analytics" onclick="switchTab('analytics')">Аналітика та індекси</button>
         <button class="nav-btn" data-tab="survey" onclick="switchTab('survey')">Опитування слухачів</button>
         <button class="nav-btn admin-trigger" data-tab="admin" onclick="switchTab('admin')">
           <span id="adminStatusDot" class="status-dot"></span> Редакція
@@ -299,6 +300,60 @@
         </div>
       </div>
     </div>
+
+    <!-- ANALYTICS & INDICES VIEW -->
+    <section id="analyticsView" class="view-section hidden">
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="results-header" style="align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+          <div>
+            <div class="mono-label section-kicker">ПУМ ІНДЕКС • ДОСЛІДЖЕННЯ СЛУХАЦЬКИХ ЗВИЧОК</div>
+            <h2 style="font-size: 28px; margin-bottom: 8px;">Аналітика та індекси української сцени</h2>
+            <p class="muted" style="max-width: 760px;">
+              Зведена статистика споживання української музики, ролі рекомендаційних алгоритмів YouTube та каналів відкриття нових релізів. Дані автоматично оновлюються після кожного нового голосу в опитуванні.
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <span class="badge" id="analyticsTotalBadge">124 респонденти</span>
+            <button type="button" class="btn btn-primary" onclick="switchTab('survey')">Долучитися до опитування →</button>
+          </div>
+        </div>
+
+        <div id="analyticsKpiGrid" class="analytics-kpi-grid"></div>
+      </div>
+
+      <div class="card" style="margin-bottom: 28px;">
+        <div class="results-header">
+          <h3>Детальний розподіл відповідей (6 метрик дослідження)</h3>
+          <span class="mono-label muted">ІНТЕРАКТИВНА КРОС-ФІЛЬТРАЦІЯ</span>
+        </div>
+        <p class="muted small">Натисніть на будь-яку шкалу або групу слухачів, щоб миттєво перерахувати всі показники та ключові індекси під обраний сегмент.</p>
+
+        <div id="analyticsCrossFilterBanner" class="cross-filter-banner hidden">
+          <div>
+            <span class="mono-label" style="color: var(--accent-primary);">АКТИВНИЙ ЗРІЗ:</span>
+            <strong id="analyticsCrossFilterLabel" class="small" style="margin-left: 6px;"></strong>
+          </div>
+          <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="clearSurveyCrossFilter()">Скинути фільтр ✕</button>
+        </div>
+
+        <div id="analyticsStatsContainer" class="analytics-charts-grid"></div>
+
+        <div class="recent-artists-box" style="margin-top: 22px;">
+          <div class="mono-label" style="margin-bottom: 10px;">ТОП-АРТИСТИ У ВІДПОВІДЯХ ОБРАНОГО СЕГМЕНТА</div>
+          <div id="analyticsArtistsCloud" class="tags-cloud"></div>
+        </div>
+      </div>
+
+      <div id="analyticsPostsBlock">
+        <div class="section-header" style="margin-top: 8px;">
+          <div>
+            <div class="mono-label section-kicker">ДОСЛІДЖЕННЯ ТА РОЗБОРИ РИНКУ</div>
+            <h3 style="font-size: 22px;">Аналітичні матеріали редакції</h3>
+          </div>
+        </div>
+        <div id="analyticsPostsGrid" class="posts-grid"></div>
+      </div>
+    </section>
 
     <!-- SURVEY VIEW -->
     <section id="surveyView" class="view-section hidden">

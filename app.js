@@ -2754,6 +2754,7 @@ function switchTab(tab, options = {}) {
   const feedView = document.getElementById('feedView');
   const artistsView = document.getElementById('artistsView');
   const customPageView = document.getElementById('customPageView');
+  const analyticsView = document.getElementById('analyticsView');
   const surveyView = document.getElementById('surveyView');
   const adminView = document.getElementById('adminView');
 
@@ -2765,6 +2766,7 @@ function switchTab(tab, options = {}) {
   feedView.classList.add('hidden');
   if (artistsView) artistsView.classList.add('hidden');
   customPageView.classList.add('hidden');
+  if (analyticsView) analyticsView.classList.add('hidden');
   surveyView.classList.add('hidden');
   adminView.classList.add('hidden');
 
@@ -2785,9 +2787,13 @@ function switchTab(tab, options = {}) {
     if (artistsView) artistsView.classList.remove('hidden');
     populateArtistCityFilter();
     renderArtists();
+  } else if (tab === 'analytics') {
+    if (analyticsView) analyticsView.classList.remove('hidden');
+    renderAnalyticsView();
   } else if (tab === 'survey') {
     surveyView.classList.remove('hidden');
     renderSurveyStats();
+  renderAnalyticsView();
   } else if (tab === 'admin') {
     adminView.classList.remove('hidden');
     checkAdminStatus();
@@ -3024,6 +3030,8 @@ async function submitSurvey(e) {
   form.reset();
   document.getElementById('surveySuccessMsg').classList.remove('hidden');
   renderSurveyStats();
+  renderAnalyticsView();
+  renderAnalyticsView();
 }
 
 function toggleSurveyCrossFilter(key, value) {
@@ -3033,11 +3041,15 @@ function toggleSurveyCrossFilter(key, value) {
     surveyCrossFilter = { key, value };
   }
   renderSurveyStats();
+  renderAnalyticsView();
+  renderAnalyticsView();
 }
 
 function clearSurveyCrossFilter() {
   surveyCrossFilter = null;
   renderSurveyStats();
+  renderAnalyticsView();
+  renderAnalyticsView();
 }
 
 function matchesSurveyFilter(item, filter) {
@@ -3152,6 +3164,177 @@ function renderSurveyStats() {
   } else {
     const uniqueArtists = [...new Set(artists)];
     artistsCloud.innerHTML = uniqueArtists.map(a => `<span class="tag">${escapeHtml(a)}</span>`).join('');
+  }
+}
+
+function buildSurveyMetricsHtml(activeData, total, cardWrap = false) {
+  const metrics = [
+    { key: 'age', title: '1. Вікова група респондентів' },
+    { key: 'youtubeFrequency', title: '2. Частота використання YouTube / YouTube Music' },
+    { key: 'share', title: '3. Частка українськомовної музики в плейлисті' },
+    { key: 'changeSince2022', title: '4. Динаміка споживання української музики після 2022 року' },
+    { key: 'discovery', title: '5. Як знаходять нові українські треки (до 2 варіантів)', isMulti: true },
+    { key: 'algorithmImpact', title: '6. Вплив алгоритмів рекомендацій YouTube на просування' }
+  ];
+
+  return metrics.map(m => {
+    const counts = {};
+    let answeredCount = 0;
+
+    activeData.forEach(item => {
+      const val = item[m.key];
+      if (Array.isArray(val)) {
+        if (val.length > 0) answeredCount++;
+        val.forEach(v => {
+          if (v) counts[v] = (counts[v] || 0) + 1;
+        });
+      } else if (val) {
+        answeredCount++;
+        counts[val] = (counts[val] || 0) + 1;
+      }
+    });
+
+    const denominator = answeredCount || total;
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+    const innerHtml = `
+      <div class="stat-group-title">${m.title} <span class="muted small" style="font-weight: 400;">(${answeredCount} відп.)</span></div>
+      ${sorted.map(([label, count]) => {
+        const pctRaw = (count / denominator) * 100;
+        const pctFormatted = Number.isInteger(pctRaw) ? `${pctRaw}%` : `${pctRaw.toFixed(1).replace('.', ',')}%`;
+        const barWidth = Math.min(100, Math.round(pctRaw));
+        const isActive = surveyCrossFilter && surveyCrossFilter.key === m.key && surveyCrossFilter.value === label;
+        return `
+          <div class="bar-row bar-row-interactive ${isActive ? 'active-filter' : ''}"
+               data-filter-key="${escapeHtml(m.key)}"
+               data-filter-val="${escapeHtml(label)}"
+               onclick="toggleSurveyCrossFilter(this.dataset.filterKey, this.dataset.filterVal)"
+               title="Натисніть, щоб відфільтрувати статистику за цією групою">
+            <div class="bar-label">
+              <span>${escapeHtml(label)} ${isActive ? '●' : ''}</span>
+              <span><b>${pctFormatted}</b> (${count})</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: ${barWidth}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    `;
+
+    return cardWrap ? `<div class="analytics-metric-card">${innerHtml}</div>` : `<div>${innerHtml}</div>`;
+  }).join('');
+}
+
+function renderAnalyticsView() {
+  const kpiGrid = document.getElementById('analyticsKpiGrid');
+  const statsContainer = document.getElementById('analyticsStatsContainer');
+  const badge = document.getElementById('analyticsTotalBadge');
+  const banner = document.getElementById('analyticsCrossFilterBanner');
+  const bannerLabel = document.getElementById('analyticsCrossFilterLabel');
+  const artistsCloud = document.getElementById('analyticsArtistsCloud');
+  const postsGrid = document.getElementById('analyticsPostsGrid');
+
+  if (!kpiGrid || !statsContainer) return;
+
+  const activeData = surveyCrossFilter
+    ? surveyData.filter(item => matchesSurveyFilter(item, surveyCrossFilter))
+    : surveyData;
+
+  const total = activeData.length;
+  if (badge) {
+    badge.textContent = surveyCrossFilter
+      ? `${total} / ${surveyData.length} респондентів`
+      : `${total} респондентів`;
+  }
+
+  if (banner && bannerLabel) {
+    if (surveyCrossFilter) {
+      banner.classList.remove('hidden');
+      bannerLabel.textContent = `${surveyCrossFilter.value} (${activeData.length} з ${surveyData.length})`;
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  const fmtPct = (num, den) => {
+    if (!den) return '0%';
+    const v = (num / den) * 100;
+    return Number.isInteger(v) ? `${v}%` : `${v.toFixed(1).replace('.', ',')}%`;
+  };
+
+  const grownCount = activeData.filter(s =>
+    s.changeSince2022 && (s.changeSince2022.startsWith('Суттєво зросло') || s.changeSince2022.startsWith('Трохи зросло'))
+  ).length;
+
+  const overHalfUaCount = activeData.filter(s =>
+    s.share === 'Понад 75% (майже вся музика українська)' || s.share === 'Близько 50–75%'
+  ).length;
+
+  const regularYtCount = activeData.filter(s =>
+    s.youtubeFrequency === 'Щодня' || s.youtubeFrequency === 'Кілька разів на тиждень'
+  ).length;
+
+  const discoveryAnswered = activeData.filter(s => Array.isArray(s.discovery) && s.discovery.length > 0);
+  const shortsCount = discoveryAnswered.filter(s =>
+    s.discovery.includes('Через YouTube Shorts або тренди TikTok / Instagram Reels')
+  ).length;
+
+  kpiGrid.innerHTML = `
+    <div class="analytics-kpi-card">
+      <div class="mono-label">ІНДЕКС ЗРОСТАННЯ</div>
+      <div class="analytics-kpi-value">${fmtPct(grownCount, total)}</div>
+      <div class="analytics-kpi-title">Збільшили споживання укр. музики</div>
+      <div class="analytics-kpi-sub">${grownCount} із ${total} слухачів після 2022 року</div>
+    </div>
+    <div class="analytics-kpi-card">
+      <div class="mono-label">ЧАСТКА В ПЛЕЙЛИСТАХ</div>
+      <div class="analytics-kpi-value">${fmtPct(overHalfUaCount, total)}</div>
+      <div class="analytics-kpi-title">Слухають понад 50% українського</div>
+      <div class="analytics-kpi-sub">${overHalfUaCount} із ${total} респондентів</div>
+    </div>
+    <div class="analytics-kpi-card">
+      <div class="mono-label">АКТИВНІСТЬ НА YOUTUBE</div>
+      <div class="analytics-kpi-value">${fmtPct(regularYtCount, total)}</div>
+      <div class="analytics-kpi-title">Вмикають музику щодня або щотижня</div>
+      <div class="analytics-kpi-sub">${regularYtCount} із ${total} користувачів</div>
+    </div>
+    <div class="analytics-kpi-card">
+      <div class="mono-label">ДРАЙВЕР ВІДКРИТТІВ №1</div>
+      <div class="analytics-kpi-value">${fmtPct(shortsCount, discoveryAnswered.length || total)}</div>
+      <div class="analytics-kpi-title">Знаходять треки через Shorts / Reels</div>
+      <div class="analytics-kpi-sub">${shortsCount} із ${discoveryAnswered.length || total} відповідей</div>
+    </div>
+  `;
+
+  if (total === 0) {
+    statsContainer.innerHTML = '<p class="muted">За обраним фільтром відповідей не знайдено.</p>';
+  } else {
+    statsContainer.innerHTML = buildSurveyMetricsHtml(activeData, total, true);
+  }
+
+  if (artistsCloud) {
+    const artists = [];
+    activeData.forEach(s => {
+      if (s.favoriteArtists) {
+        s.favoriteArtists.split(',').map(a => a.trim()).filter(Boolean).forEach(a => artists.push(a));
+      }
+    });
+    if (artists.length === 0) {
+      artistsCloud.innerHTML = '<span class="muted small">У цій вибірці ще не вказано виконавців</span>';
+    } else {
+      const uniqueArtists = [...new Set(artists)];
+      artistsCloud.innerHTML = uniqueArtists.map(a => `<span class="tag">${escapeHtml(a)}</span>`).join('');
+    }
+  }
+
+  if (postsGrid) {
+    const researchPosts = postsData.filter(p => p.category === 'research');
+    if (researchPosts.length === 0) {
+      postsGrid.innerHTML = '<p class="muted">Аналітичні матеріали скоро з’являться.</p>';
+    } else {
+      postsGrid.innerHTML = researchPosts.map(post => renderPostCardHtml(post)).join('');
+    }
   }
 }
 
