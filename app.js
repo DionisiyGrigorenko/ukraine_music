@@ -986,10 +986,10 @@ function switchTab(tab, options = {}) {
     const subEl = document.getElementById('feedSubtitle');
 
     if (tab === 'home') {
-      titleEl.textContent = 'Свіжі тексти та розбори';
+      titleEl.textContent = '🔥 Свіжі тексти та розбори';
       subEl.textContent = 'Профілі артистів, аналіз стрімінгових платформ та динаміка прослуховувань';
     } else if (tab === 'bands') {
-      titleEl.textContent = 'Сцена та гурти';
+      titleEl.textContent = '🎸 Сцена та гурти';
       subEl.textContent = 'Огляди виконавців, історії прориву та робота з аудиторією';
     }
     renderPosts();
@@ -1413,18 +1413,30 @@ function getDefaultChartsFallback() {
   };
 }
 
+function getGenreSticker(genre) {
+  const g = (genre || '').toLowerCase();
+  if (g.includes('етно') || g.includes('фолк') || g.includes('народна')) return '🌾 ' + genre;
+  if (g.includes('рок') || g.includes('панк') || g.includes('ска')) return '🎸 ' + genre;
+  if (g.includes('реп') || g.includes('хіп-хоп')) return '🎤 ' + genre;
+  if (g.includes('електроніка') || g.includes('edm') || g.includes('денс')) return '🎛️ ' + genre;
+  if (g.includes('кабаре') || g.includes('джаз')) return '🎭 ' + genre;
+  if (g.includes('балада') || g.includes('лірика')) return '💫 ' + genre;
+  return '🎵 ' + genre;
+}
+
 function renderYoutubeDynamicsTable() {
   const tbody = document.getElementById('youtubeDynamicsBody');
   if (!tbody) return;
   const rows = (chartsData && Array.isArray(chartsData.marketDynamics)) ? chartsData.marketDynamics : [];
-  tbody.innerHTML = rows.map(r => `
+  const rowIcons = ['📈', '💿', '🎶', '⚡'];
+  tbody.innerHTML = rows.map((r, idx) => `
     <tr>
-      <td><strong>${escapeHtml(r.metric)}</strong></td>
+      <td><strong>${rowIcons[idx % rowIcons.length]} ${escapeHtml(r.metric)}</strong></td>
       <td>${escapeHtml(r.y2022)}</td>
       <td>${escapeHtml(r.y2023)}</td>
       <td>${escapeHtml(r.y2024)}</td>
       <td>${escapeHtml(r.y2025)}</td>
-      <td><strong style="color: var(--accent-primary);">${escapeHtml(r.y2026)}</strong></td>
+      <td class="cell-latest"><strong style="color: var(--accent-primary);">${escapeHtml(r.y2026)}</strong></td>
     </tr>
   `).join('');
 }
@@ -1476,29 +1488,48 @@ function renderTop50Table() {
 
   if (badge) {
     badge.textContent = filtered.length === list.length
-      ? `${list.length} треків`
-      : `${filtered.length} із ${list.length} треків`;
+      ? `🎵 ${list.length} треків`
+      : `🎵 ${filtered.length} із ${list.length} треків`;
   }
 
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="9" class="muted" style="text-align: center; padding: 20px;">За обраними фільтрами треків не знайдено.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="muted" style="text-align: center; padding: 24px;">🔎 За обраними фільтрами треків не знайдено.</td></tr>';
     return;
   }
 
+  const maxViews = Math.max(...list.map(i => Number(i.viewsMln) || 0), 82.5);
+
   tbody.innerHTML = filtered.map(item => {
     const ytSearchUrl = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${item.artist} - ${item.title}`);
-    const viewsStr = typeof item.viewsMln === 'number' ? `~${item.viewsMln.toFixed(1)} млн` : escapeHtml(String(item.viewsMln || ''));
+    const viewsNum = typeof item.viewsMln === 'number' ? item.viewsMln : 0;
+    const viewsStr = viewsNum > 0 ? `~${viewsNum.toFixed(1)} млн` : escapeHtml(String(item.viewsMln || ''));
+    const barPct = Math.min(100, Math.max(6, Math.round((viewsNum / maxViews) * 100)));
+
+    let rankClass = '';
+    let rankLabel = String(item.rank);
+    if (item.rank === 1) { rankClass = 'rank-1'; rankLabel = '🥇 1'; }
+    else if (item.rank === 2) { rankClass = 'rank-2'; rankLabel = '🥈 2'; }
+    else if (item.rank === 3) { rankClass = 'rank-3'; rankLabel = '🥉 3'; }
+    else if (item.rank <= 10) { rankClass = 'top10'; }
+
+    const genreText = item.genre ? getGenreSticker(item.genre) : '';
+
     return `
       <tr>
-        <td><span class="rank-pill ${item.rank <= 3 ? 'top3' : ''}">${item.rank}</span></td>
+        <td style="text-align: center;"><span class="rank-pill ${rankClass}">${rankLabel}</span></td>
         <td class="mono-label">${escapeHtml(String(item.year))}</td>
         <td><strong>${escapeHtml(item.artist)}</strong></td>
         <td>${escapeHtml(item.title)}</td>
         <td class="mono-label muted">${escapeHtml(item.releaseDate || '')}</td>
-        <td><span class="views-badge">${viewsStr}</span></td>
-        <td><span class="tag">${escapeHtml(item.genre || '')}</span></td>
+        <td>
+          <div class="views-cell-box">
+            <span class="views-badge">${viewsStr}</span>
+            <div class="views-mini-track"><div class="views-mini-fill" style="width: ${barPct}%"></div></div>
+          </div>
+        </td>
+        <td><span class="genre-sticker">${escapeHtml(genreText)}</span></td>
         <td class="muted small">${escapeHtml(item.note || '')}</td>
-        <td><a href="${ytSearchUrl}" target="_blank" rel="noopener" class="artist-ext-link">YouTube ↗</a></td>
+        <td style="text-align: center;"><a href="${ytSearchUrl}" target="_blank" rel="noopener" class="yt-watch-btn">▶ YouTube</a></td>
       </tr>
     `;
   }).join('');
