@@ -22,9 +22,10 @@
   <meta name="twitter:image" content="images/og-preview.jpg" />
   <link rel="image_src" href="images/og-preview.jpg" />
   <link rel="stylesheet" href="style.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" /></noscript>
 </head>
 <body>
   <!-- Reading Progress Line -->
@@ -36,7 +37,7 @@
   <header class="navbar">
     <div class="container nav-inner">
       <div class="brand" onclick="switchTab('home')" title="ПУМ Медіа.UA — Простір української музики">
-        <img src="images/logo.png" alt="ПУМ Медіа.UA — Простір української музики" class="brand-logo-img" />
+        <img src="images/logo.png" alt="ПУМ Медіа.UA — Простір української музики" class="brand-logo-img" decoding="async" fetchpriority="high" />
       </div>
 
       <nav class="nav-links" id="navLinks">
@@ -122,7 +123,7 @@
     <section id="heroBanner" class="hero">
       <div class="hero-main">
         <div class="hero-brand-showcase">
-          <img src="images/hero-banner.jpg" alt="ПУМ Медіа.UA — Простір української музики" class="hero-showcase-img" />
+          <img src="images/hero-banner.jpg" alt="ПУМ Медіа.UA — Простір української музики" class="hero-showcase-img" decoding="async" fetchpriority="high" />
         </div>
         <div class="hero-kicker mono-label">ПУМ МЕДІА.UA • ПРОСТІР УКРАЇНСЬКОЇ МУЗИКИ</div>
         <h1>Аналітична платформа сучасної української музики та сцени</h1>
@@ -306,41 +307,133 @@
       <div class="card" style="margin-bottom: 24px;">
         <div class="results-header" style="align-items: flex-start; gap: 16px; flex-wrap: wrap;">
           <div>
-            <div class="mono-label section-kicker">ПУМ ІНДЕКС • ДОСЛІДЖЕННЯ СЛУХАЦЬКИХ ЗВИЧОК</div>
+            <div class="mono-label section-kicker">ПУМ ІНДЕКС • СТАТИСТИКА УКРАЇНСЬКОЇ МУЗИКИ (2022–2026)</div>
             <h2 style="font-size: 28px; margin-bottom: 8px;">Аналітика та індекси української сцени</h2>
-            <p class="muted" style="max-width: 760px;">
-              Зведена статистика споживання української музики, ролі рекомендаційних алгоритмів YouTube та каналів відкриття нових релізів. Дані автоматично оновлюються після кожного нового голосу в опитуванні.
+            <p class="muted" style="max-width: 780px;">
+              Макропоказники розвитку українського музичного ринку на YouTube за 2022–2026 роки, динаміка частки україномовного контенту у Топ-100 та повний рейтинг 50 найпопулярніших треків і відеокліпів.
             </p>
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <span class="badge" id="analyticsTotalBadge">124 респонденти</span>
-            <button type="button" class="btn btn-primary" onclick="switchTab('survey')">Долучитися до опитування →</button>
+            <span class="badge">YouTube Україна • 2022–2026</span>
           </div>
         </div>
 
-        <div id="analyticsKpiGrid" class="analytics-kpi-grid"></div>
+        <div class="analytics-kpi-grid">
+          <div class="analytics-kpi-card">
+            <div class="mono-label">ЧАСТКА YOUTUBE В УКРАЇНІ</div>
+            <div class="analytics-kpi-value">~70%</div>
+            <div class="analytics-kpi-title">Головний стримінг країни</div>
+            <div class="analytics-kpi-sub">2 з 3 українців обирають YouTube / YT Music</div>
+          </div>
+          <div class="analytics-kpi-card">
+            <div class="mono-label">ТОП-100 YOUTUBE УКРАЇНА</div>
+            <div class="analytics-kpi-value">~96%</div>
+            <div class="analytics-kpi-title">Частка україномовних треків</div>
+            <div class="analytics-kpi-sub">Зростання з ~70% у 2022 до ~96% у 2026 році</div>
+          </div>
+          <div class="analytics-kpi-card">
+            <div class="mono-label">НОВІ РЕЛІЗИ ЗА РІК</div>
+            <div class="analytics-kpi-value">75 000+</div>
+            <div class="analytics-kpi-title">Випущених українських треків</div>
+            <div class="analytics-kpi-sub">Стабільний приріст +25%…+39% щороку</div>
+          </div>
+          <div class="analytics-kpi-card">
+            <div class="mono-label">РЕЙТИНГ ТРЕКІВ</div>
+            <div class="analytics-kpi-value">Топ-50</div>
+            <div class="analytics-kpi-title">Найпопулярніших хітів 2022–2026</div>
+            <div class="analytics-kpi-sub">Лідер — Kalush Orchestra «Stefania» (~82.5 млн)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- YOUTUBE MARKET DYNAMICS & TOP-50 CHART -->
+      <div class="card" style="margin-bottom: 28px;">
+        <div class="results-header" style="align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+          <div>
+            <div class="mono-label section-kicker">МАКРОСТАТИСТИКА YOUTUBE УКРАЇНА • 2022–2026</div>
+            <h3 style="font-size: 22px; margin-bottom: 6px;">Динаміка ринку та ключові метрики (2022–2026)</h3>
+            <p class="muted small" style="max-width: 820px;">
+              YouTube залишається головним майданчиком для прослуховування музики в Україні із часткою ринку близько <strong>70%</strong> серед усіх цифрових стримінгових сервісів (двоє з трьох українців обирають YouTube та YouTube Music).
+            </p>
+          </div>
+          <span class="badge">Джерела: YouTube Charts / NV / Суспільне</span>
+        </div>
+
+        <div class="table-responsive" style="margin-top: 16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Показник / Метрика</th>
+                <th>2022 рік</th>
+                <th>2023 рік</th>
+                <th>2024 рік</th>
+                <th>2025 рік</th>
+                <th>2026 рік (поточні дані)</th>
+              </tr>
+            </thead>
+            <tbody id="youtubeDynamicsBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="card" style="margin-bottom: 28px;">
-        <div class="results-header">
-          <h3>Детальний розподіл відповідей (6 метрик дослідження)</h3>
-          <span class="mono-label muted">ІНТЕРАКТИВНА КРОС-ФІЛЬТРАЦІЯ</span>
-        </div>
-        <p class="muted small">Натисніть на будь-яку шкалу або групу слухачів, щоб миттєво перерахувати всі показники та ключові індекси під обраний сегмент.</p>
-
-        <div id="analyticsCrossFilterBanner" class="cross-filter-banner hidden">
+        <div class="results-header" style="align-items: flex-start; gap: 16px; flex-wrap: wrap;">
           <div>
-            <span class="mono-label" style="color: var(--accent-primary);">АКТИВНИЙ ЗРІЗ:</span>
-            <strong id="analyticsCrossFilterLabel" class="small" style="margin-left: 6px;"></strong>
+            <div class="mono-label section-kicker">РЕЙТИНГ ТРЕКІВ ТА ВИКОНАВЦІВ • YOUTUBE 2022–2026</div>
+            <h3 style="font-size: 22px; margin-bottom: 6px;">Топ-50 найпопулярніших українських треків і кліпів</h3>
+            <p class="muted small">Фільтруйте за роком або жанром, шукайте конкретного виконавця чи сортуйте за кількістю переглядів (млн).</p>
           </div>
-          <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="clearSurveyCrossFilter()">Скинути фільтр ✕</button>
+          <span class="badge" id="top50CountBadge">50 треків</span>
         </div>
 
-        <div id="analyticsStatsContainer" class="analytics-charts-grid"></div>
+        <div class="chart-toolbar">
+          <input type="text" id="top50SearchInput" placeholder="Пошук виконавця, треку або примітки..." oninput="debouncedRenderTop50()" />
+          <select id="top50YearFilter" onchange="renderTop50Table()">
+            <option value="">Усі роки (2022–2026)</option>
+            <option value="2022">2022</option>
+            <option value="2023">2023</option>
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+            <option value="2026">2026</option>
+          </select>
+          <select id="top50GenreFilter" onchange="renderTop50Table()">
+            <option value="">Усі жанри</option>
+          </select>
+          <select id="top50SortSelect" onchange="renderTop50Table()">
+            <option value="rank_asc">За рейтингом (1 → 50)</option>
+            <option value="views_desc">За переглядами (спадання)</option>
+            <option value="views_asc">За переглядами (зростання)</option>
+            <option value="year_desc">Найновіші релізи</option>
+          </select>
+        </div>
 
-        <div class="recent-artists-box" style="margin-top: 22px;">
-          <div class="mono-label" style="margin-bottom: 10px;">ТОП-АРТИСТИ У ВІДПОВІДЯХ ОБРАНОГО СЕГМЕНТА</div>
-          <div id="analyticsArtistsCloud" class="tags-cloud"></div>
+        <div class="table-responsive">
+          <table class="data-table top50-table">
+            <thead>
+              <tr>
+                <th style="width: 54px;">№</th>
+                <th style="width: 96px;">Рік</th>
+                <th>Виконавець / Гурт</th>
+                <th>Назва треку</th>
+                <th style="width: 112px;">Реліз</th>
+                <th style="width: 130px;">Перегляди</th>
+                <th>Жанр / Напрям</th>
+                <th>Примітки</th>
+                <th style="width: 90px;">Слухати</th>
+              </tr>
+            </thead>
+            <tbody id="top50TableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="methodology-box">
+          <div class="mono-label" style="margin-bottom: 8px;">ДЖЕРЕЛА ДАНИХ ТА МЕТОДОЛОГІЯ ДОСЛІДЖЕННЯ</div>
+          <ul class="methodology-list">
+            <li><a href="https://charts.youtube.com" target="_blank" rel="noopener">YouTube Music Charts Ukraine ↗</a> — офіційні тижневі та річні рейтинги найпопулярніших відео і треків у регіоні Україна.</li>
+            <li><a href="https://suspilne.media/culture/1110886-ukrainska-muzika-nabirae-obertiv-castka-pisen-ukrainskou-v-plejlistah-zrosla-do-57/" target="_blank" rel="noopener">Суспільне Мовлення / Dive and Discovery Research (2025) ↗</a> — динаміка частки україномовних пісень та кількості випущених треків у 2024–2025 рр.</li>
+            <li><a href="https://nv.ua/ukr/kultura/ukrajinska-muzika-rekordniy-rist-ukrajinomovnih-pisen-i-prosluhovuvan-u-2025-50564678.html" target="_blank" rel="noopener">Аналітика видання NV (2025) ↗</a> — дослідження аудиторії та розподілу популярності цифрових платформ (YouTube — 70%, YouTube Music — 50%).</li>
+            <li><strong>Kworb.net та SocialBlade</strong> — статистика підписників, переглядів та динаміки окремих відеокліпів українських артистів.</li>
+          </ul>
         </div>
       </div>
 
