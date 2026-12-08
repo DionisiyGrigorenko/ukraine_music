@@ -612,7 +612,7 @@ async function loadInitialData() {
     `data/feedback.json?t=${ts}`
   ];
 
-  const [postsRes, artistsRes, pagesRes, surveyRes, fbRes, chartsRes] = await Promise.allSettled(
+  const [postsRes, artistsRes, pagesRes, chartsRes, surveyRes, fbRes] = await Promise.allSettled(
     endpoints.map(url => fetch(url).then(r => (r.ok ? r.json() : null)))
   );
 
@@ -1295,11 +1295,15 @@ function renderSurveyStats() {
   }
 
   const total = activeData.length;
-  document.getElementById('totalResponsesBadge').textContent = surveyCrossFilter
-    ? `${total} / ${surveyData.length} респондентів`
-    : `${total} респондентів`;
+  const totalBadgeEl = document.getElementById('totalResponsesBadge');
+  if (totalBadgeEl) {
+    totalBadgeEl.textContent = surveyCrossFilter
+      ? `${total} / ${surveyData.length} респондентів`
+      : `${total} респондентів`;
+  }
 
   const container = document.getElementById('surveyStatsContainer');
+  if (!container) return;
   if (surveyData.length === 0) {
     container.innerHTML = '<p class="muted">Поки що немає відповідей. Станьте першим респондентом!</p>';
     return;
