@@ -139,6 +139,22 @@ h1, h2, h3, .brand-title, .ledger-value {
   cursor: pointer;
 }
 
+.brand-logo-img {
+  height: 50px;
+  width: auto;
+  display: block;
+  border-radius: 8px;
+  object-fit: contain;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.brand:hover .brand-logo-img {
+  transform: translateY(-1px);
+  border-color: var(--accent-primary);
+}
+
 .brand-mark {
   width: 38px;
   height: 38px;
