@@ -433,7 +433,7 @@ function applyRouteFromHash(shouldRestoreScroll = true) {
   isRestoringFromUrl = true;
   const route = getRouteFromHash();
 
-  const validStaticTabs = ['home', 'artists', 'bands', 'survey', 'admin'];
+  const validStaticTabs = ['home', 'artists', 'bands', 'analytics', 'survey', 'admin'];
   const isCustomPage = pagesData.some(p => p.id === route.tab);
   const targetTab = (validStaticTabs.includes(route.tab) || isCustomPage) ? route.tab : 'home';
 
@@ -2392,7 +2392,18 @@ const debouncedRenderPosts = debounce(() => renderPosts(), 160);
 const debouncedRenderArtists = debounce(() => renderArtists(), 160);
 
 function refreshAllViews() {
-  refreshAllViews();
+  renderCustomNavigation();
+  updatePostCategorySelect();
+  renderPosts();
+  populateArtistCityFilter();
+  renderArtists();
+  renderSurveyStats();
+  renderAnalyticsView();
+  renderFeedbackList();
+  renderAdminPostsList();
+  renderAdminArtistsList();
+  renderAdminPagesList();
+  renderAdminFeedbacksList();
 }
 
 async function loadInitialData() {
@@ -3031,7 +3042,6 @@ async function submitSurvey(e) {
   document.getElementById('surveySuccessMsg').classList.remove('hidden');
   renderSurveyStats();
   renderAnalyticsView();
-  renderAnalyticsView();
 }
 
 function toggleSurveyCrossFilter(key, value) {
@@ -3042,13 +3052,11 @@ function toggleSurveyCrossFilter(key, value) {
   }
   renderSurveyStats();
   renderAnalyticsView();
-  renderAnalyticsView();
 }
 
 function clearSurveyCrossFilter() {
   surveyCrossFilter = null;
   renderSurveyStats();
-  renderAnalyticsView();
   renderAnalyticsView();
 }
 
