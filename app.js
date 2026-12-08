@@ -4099,3 +4099,13 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+// Автоматично оновлюємо абсолютний URL для Open Graph прев'ю при завантаженні сторінки
+(function syncOpenGraphUrls() {
+  try {
+    const absImageUrl = new URL('images/og-preview.jpg', window.location.href).href;
+    const ogImg = document.querySelector('meta[property="og:image"]');
+    const twImg = document.querySelector('meta[name="twitter:image"]');
+    if (ogImg) ogImg.setAttribute('content', absImageUrl);
+    if (twImg) twImg.setAttribute('content', absImageUrl);
+  } catch (e) {}
+})();
