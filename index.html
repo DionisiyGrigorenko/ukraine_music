@@ -291,7 +291,7 @@
           <div class="mono-label section-kicker">ГОЛОС АУДИТОРІЇ</div>
           <h2>Як ви слухаєте українську музику?</h2>
           <p class="muted" style="margin-bottom: 20px;">
-            Коротке опитування на 30 секунд. Відповіді одразу оновлюють живу статистику праворуч.
+            Дослідження музичних звичок аудиторії (базова вибірка — 124 респонденти). Ваш голос одразу оновлює статистику праворуч.
           </p>
 
           <form id="surveyForm" onsubmit="submitSurvey(event)">
@@ -299,48 +299,69 @@
               <label>1. Ваш вік:</label>
               <select name="age" required>
                 <option value="">Оберіть вікову групу...</option>
-                <option value="До 15 років">До 15 років</option>
-                <option value="15–18 років">15–18 років</option>
-                <option value="19–25 років">19–25 років</option>
-                <option value="26–40 років">26–40 років</option>
-                <option value="Старше 40 років">Старше 40 років</option>
+                <option value="До 14 років">До 14 років</option>
+                <option value="14–17 років">14–17 років</option>
+                <option value="18–25 років">18–25 років</option>
+                <option value="25–40 років">25–40 років</option>
+                <option value="більше 40 років">більше 40 років</option>
               </select>
             </div>
 
             <div class="form-group">
-              <label>2. Де ви найчастіше вмикаєте треки?</label>
+              <label>2. Як часто ви використовуєте YouTube (або YouTube Music) для прослуховування музики та перегляду кліпів?</label>
               <div class="radio-grid">
-                <label class="radio-item"><input type="radio" name="platform" value="YouTube / YouTube Music" required /> YouTube / YouTube Music</label>
-                <label class="radio-item"><input type="radio" name="platform" value="Spotify" /> Spotify</label>
-                <label class="radio-item"><input type="radio" name="platform" value="Apple Music" /> Apple Music</label>
-                <label class="radio-item"><input type="radio" name="platform" value="Інше (SoundCloud, радіо тощо)" /> Інше</label>
+                <label class="radio-item"><input type="radio" name="youtubeFrequency" value="Щодня" required /> Щодня</label>
+                <label class="radio-item"><input type="radio" name="youtubeFrequency" value="Кілька разів на тиждень" /> Кілька разів на тиждень</label>
+                <label class="radio-item"><input type="radio" name="youtubeFrequency" value="Кілька разів на місяць" /> Кілька разів на місяць</label>
+                <label class="radio-item"><input type="radio" name="youtubeFrequency" value="Майже не використовую (слухаю на інших платформах)" /> Майже не використовую (слухаю на інших платформах)</label>
               </div>
             </div>
 
             <div class="form-group">
-              <label>3. Звідки дізнаєтесь про нові релізи?</label>
-              <div class="radio-grid">
-                <label class="radio-item"><input type="radio" name="discovery" value="YouTube Shorts / TikTok" required /> YouTube Shorts / TikTok</label>
-                <label class="radio-item"><input type="radio" name="discovery" value="Алгоритмічні рекомендації та мікси" /> Рекомендації та мікси</label>
-                <label class="radio-item"><input type="radio" name="discovery" value="Поради друзів та соцмережі" /> Друзі та соцмережі</label>
-                <label class="radio-item"><input type="radio" name="discovery" value="Цільовий пошук / чарти" /> Пошук та чарти</label>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label>4. Скільки української музики у вашому щоденному плейлисті?</label>
+              <label>3. Яку частку у вашому нинішньому плейлисті займає українськомовна музика?</label>
               <select name="share" required>
                 <option value="">Оберіть варіант...</option>
-                <option value="Понад 80% (майже вся)">Понад 80% (майже вся)</option>
-                <option value="50–80% (більшість)">50–80% (більшість)</option>
-                <option value="20–50% (приблизно порівну з іноземною)">20–50% (приблизно порівну)</option>
-                <option value="Менше 20%">Менше 20%</option>
+                <option value="Понад 75% (майже вся музика українська)">Понад 75% (майже вся музика українська)</option>
+                <option value="Близько 50–75%">Близько 50–75%</option>
+                <option value="Близько 25–50%">Близько 25–50%</option>
+                <option value="Менше 25%">Менше 25%</option>
               </select>
             </div>
 
             <div class="form-group">
-              <label>5. Кого з українських артистів слухаєте найчастіше (необов'язково):</label>
-              <input type="text" name="favoriteArtists" placeholder="SadSvit, KOLA, Schmalgauzen, DakhaBrakha..." />
+              <label>4. Як змінилося ваше споживання українського музичного контенту на YouTube порівняно з періодом до 2022 року?</label>
+              <div class="radio-grid">
+                <label class="radio-item"><input type="radio" name="changeSince2022" value="Суттєво зросло — тепер слухаю переважно українське" required /> Суттєво зросло — тепер слухаю переважно українське</label>
+                <label class="radio-item"><input type="radio" name="changeSince2022" value="Трохи зросло — з'явилося більше цікавих українських виконавців" /> Трохи зросло — з'явилося більше цікавих українських виконавців</label>
+                <label class="radio-item"><input type="radio" name="changeSince2022" value="Залишилося без змін (і раніше слухав/ла багато української музики)" /> Залишилося без змін (і раніше слухав/ла багато української музики)</label>
+                <label class="radio-item"><input type="radio" name="changeSince2022" value="Залишилося без змін (переважно слухаю іноземну музику)" /> Залишилося без змін (переважно слухаю іноземну музику)</label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>5. Як найчастіше ви знаходите нові українські треки на YouTube? (можна обрати до 2 варіантів)</label>
+              <div class="radio-grid" id="discoveryCheckboxes">
+                <label class="radio-item"><input type="checkbox" name="discovery" value="Через автоматичні рекомендації YouTube (головна сторінка, мікси)" onchange="limitDiscoveryCheckboxes(this)" /> Автоматичні рекомендації YouTube (головна, мікси)</label>
+                <label class="radio-item"><input type="checkbox" name="discovery" value="Через YouTube Shorts або тренди TikTok / Instagram Reels" onchange="limitDiscoveryCheckboxes(this)" /> YouTube Shorts або тренди TikTok / Reels</label>
+                <label class="radio-item"><input type="checkbox" name="discovery" value="Через вкладку «Тренди» або офіційні чарти YouTube" onchange="limitDiscoveryCheckboxes(this)" /> Вкладка «Тренди» або офіційні чарти YouTube</label>
+                <label class="radio-item"><input type="checkbox" name="discovery" value="За порадами друзів, блогерів або медіа (музичні огляди, підбірки)" onchange="limitDiscoveryCheckboxes(this)" /> За порадами друзів, блогерів або медіа</label>
+                <label class="radio-item"><input type="checkbox" name="discovery" value="Цілеспрямовано шукаю конкретних виконавців через пошук" onchange="limitDiscoveryCheckboxes(this)" /> Цілеспрямовано шукаю виконавців через пошук</label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>6. Наскільки, на вашу думку, алгоритми рекомендацій YouTube сприяють просуванню української музики сьогодні?</label>
+              <div class="radio-grid">
+                <label class="radio-item"><input type="radio" name="algorithmImpact" value="Дуже сприяють — у рекомендаціях постійно з'являються якісні українські новинки" required /> Дуже сприяють — постійно з'являються якісні новинки</label>
+                <label class="radio-item"><input type="radio" name="algorithmImpact" value="Скоріше сприяють, але частіше пропонують лише найпопулярніших мейнстримних артистів" /> Скоріше сприяють, але частіше пропонують мейнстрим</label>
+                <label class="radio-item"><input type="radio" name="algorithmImpact" value="Майже не впливають — алгоритми підлаштовуються лише під те, що я сам/сама шукаю" /> Майже не впливають — підлаштовуються під мій пошук</label>
+                <label class="radio-item"><input type="radio" name="algorithmImpact" value="Важко відповісти" /> Важко відповісти</label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>7. Кого з українських артистів слухаєте найчастіше (необов'язково):</label>
+              <input type="text" name="favoriteArtists" placeholder="SadSvit, Schmalgauzen, ONUKA, ДахаБраха..." />
             </div>
 
             <button type="submit" class="btn btn-primary btn-full">Надіслати відповідь</button>
