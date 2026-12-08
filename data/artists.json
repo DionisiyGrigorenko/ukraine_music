@@ -1,5 +1,17 @@
 [
   {
+    "id": "artist_1796759096651",
+    "name": "Структура щастя",
+    "genre": "Інді / Альтернатива",
+    "city": "Київ",
+    "imageUrl": "images/artist_1796759094430.jpg",
+    "topTrack": "Силуети/Сидативи",
+    "bio": "...",
+    "spotifyUrl": "",
+    "youtubeUrl": "",
+    "instagramUrl": ""
+  },
+  {
     "id": "artist_1796758362536",
     "name": "Мертвий півень",
     "genre": "Інді / Альтернатива",
