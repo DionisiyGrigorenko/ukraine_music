@@ -2207,3 +2207,38 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================== TOP-50 SCROLLABLE CONTAINER & STICKY HEADER ==================== */
+.top50-scroll-wrap {
+  max-height: 580px;
+  overflow-y: auto;
+  overflow-x: auto;
+  position: relative;
+}
+
+.top50-scroll-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-elevated);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.top50-scroll-wrap::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.top50-scroll-wrap::-webkit-scrollbar-track {
+  background: var(--bg-input);
+  border-radius: 8px;
+}
+
+.top50-scroll-wrap::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 8px;
+}
+
+.top50-scroll-wrap::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
