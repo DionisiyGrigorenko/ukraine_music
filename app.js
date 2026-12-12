@@ -1,3 +1,6 @@
+// Google Apps Script Web App для синхронізації відгуків із Google Таблицею
+const GOOGLE_SHEETS_FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbyOsbGwQR8drG64mKGkRFKO8flOlEAclJAaBa91gZBE44z3tW1YY5x1eQ4moiagPauILQ/exec';
+
 // Налаштування входу адміністратора
 const ADMIN_LOGIN = 'Music Lab';
 // SHA-256 хеш пароля Music_Lab2026
@@ -632,9 +635,35 @@ async function loadInitialData() {
     ? surveyRes.value
     : [...DEFAULT_SURVEYS_CATALOG];
 
-  feedbackData = (fbRes.status === 'fulfilled' && Array.isArray(fbRes.value))
-    ? fbRes.value
-    : [];
+  let sheetFeedbacks = [];
+  if (GOOGLE_SHEETS_FEEDBACK_URL) {
+    try {
+      const sheetRes = await fetch(`${GOOGLE_SHEETS_FEEDBACK_URL}?t=${ts}`, { redirect: 'follow' });
+      if (sheetRes.ok) {
+        const parsedSheet = await sheetRes.json();
+        if (Array.isArray(parsedSheet)) {
+          sheetFeedbacks = parsedSheet.map(item => ({
+            id: String(item.id || ('fb_sheet_' + Math.random().toString(36).slice(2, 8))),
+            date: String(item.date || '').slice(0, 10),
+            rating: Number(item.rating) || 5,
+            author: String(item.author || 'Читач'),
+            text: String(item.text || '')
+          })).filter(item => item.text.trim().length > 0);
+        }
+      }
+    } catch (err) {
+      console.warn('Не вдалося завантажити відгуки з Google Таблиці:', err);
+    }
+  }
+
+  const staticFb = (fbRes.status === 'fulfilled' && Array.isArray(fbRes.value)) ? fbRes.value : [];
+  feedbackData = sheetFeedbacks.length > 0 ? sheetFeedbacks : staticFb;
+  if (sheetFeedbacks.length > 0 && staticFb.length > 0) {
+    const existingSheetIds = new Set(feedbackData.map(f => String(f.id)));
+    staticFb.forEach(sf => {
+      if (!existingSheetIds.has(String(sf.id))) feedbackData.push(sf);
+    });
+  }
 
   chartsData = (chartsRes.status === 'fulfilled' && chartsRes.value && Array.isArray(chartsRes.value.top50))
     ? chartsRes.value
@@ -659,7 +688,48 @@ async function loadInitialData() {
 
 // ==================== ВІДГУКИ ПРО ПЛАТФОРМУ ====================
 
+async function refreshFeedbacksFromSheet(btnEl) {
+  if (!GOOGLE_SHEETS_FEEDBACK_URL) return;
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = '⏳ Оновлюємо...';
+  }
+  try {
+    const res = await fetch(`${GOOGLE_SHEETS_FEEDBACK_URL}?t=${Date.now()}`, { redirect: 'follow' });
+    if (res.ok) {
+      const parsed = await res.json();
+      if (Array.isArray(parsed)) {
+        const sheetItems = parsed.map(item => ({
+          id: String(item.id || ('fb_sheet_' + Math.random().toString(36).slice(2, 8))),
+          date: String(item.date || '').slice(0, 10),
+          rating: Number(item.rating) || 5,
+          author: String(item.author || 'Читач'),
+          text: String(item.text || '')
+        })).filter(item => item.text.trim().length > 0);
+
+        const localFeedbacks = readStorageJson('ua_music_local_feedbacks', []);
+        const ids = new Set(sheetItems.map(f => String(f.id)));
+        localFeedbacks.forEach(lf => {
+          if (!ids.has(String(lf.id))) sheetItems.unshift(lf);
+        });
+
+        feedbackData = sheetItems;
+        renderFeedbackList();
+        renderAdminFeedbacksList();
+      }
+    }
+  } catch (err) {
+    console.warn('Помилка оновлення відгуків із Google Таблиці:', err);
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = '🔄 Оновити';
+    }
+  }
+}
+
 function openFeedbackModal() {
+  refreshFeedbacksFromSheet();
   renderFeedbackList();
   document.getElementById('feedbackSuccessAlert').classList.add('hidden');
   document.getElementById('feedbackModal').classList.remove('hidden');
@@ -697,6 +767,19 @@ async function submitPlatformFeedback(e) {
   const localFeedbacks = JSON.parse(localStorage.getItem('ua_music_local_feedbacks') || '[]');
   localFeedbacks.unshift(entry);
   localStorage.setItem('ua_music_local_feedbacks', JSON.stringify(localFeedbacks));
+
+  if (GOOGLE_SHEETS_FEEDBACK_URL) {
+    try {
+      await fetch(GOOGLE_SHEETS_FEEDBACK_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(entry)
+      });
+    } catch (err) {
+      console.warn('Не вдалося надіслати відгук у Google Таблицю:', err);
+    }
+  }
 
   const auth = getGithubAuth();
   if (auth) {

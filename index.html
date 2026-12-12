@@ -302,7 +302,7 @@
         <div class="feedback-recent-section">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <span class="mono-label">ОСТАННІ ВІДГУКИ ЧИТАЧІВ</span>
-            <span class="badge" id="feedbackCountBadge">0</span>
+            <div style="display: flex; align-items: center; gap: 8px;"><button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="refreshFeedbacksFromSheet(this)">🔄 Оновити</button><span class="badge" id="feedbackCountBadge">0</span></div>
           </div>
           <div id="feedbackListContainer" class="feedback-list"></div>
         </div>
@@ -970,7 +970,7 @@
         <!-- SUBTAB 3: PLATFORM FEEDBACKS -->
         <div id="adminFeedbacksPanel" class="hidden">
           <div class="card">
-            <h3>Відгуки відвідувачів</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;"><h3>Відгуки відвідувачів (Google Таблиця)</h3><button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;" onclick="refreshFeedbacksFromSheet(this)">🔄 Оновити з таблиці</button></div>
             <p class="muted small" style="margin-bottom: 16px;">Перегляд та модерація коментарів про роботу платформи.</p>
             <div id="adminFeedbacksList" class="admin-posts-list"></div>
           </div>
