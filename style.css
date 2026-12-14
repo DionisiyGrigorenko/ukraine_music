@@ -1297,6 +1297,25 @@ html[data-a11y-scale="115"] { font-size: 115%; }
 html[data-a11y-scale="130"] { font-size: 130%; }
 html[data-a11y-scale="150"] { font-size: 150%; }
 
+html[data-a11y-scale="115"] body { zoom: 1.15; }
+html[data-a11y-scale="130"] body { zoom: 1.3; }
+html[data-a11y-scale="150"] body { zoom: 1.5; }
+
+html[data-a11y-scale="115"] .a11y-panel,
+html[data-a11y-scale="115"] .floating-corner-actions {
+  zoom: calc(1 / 1.15);
+}
+
+html[data-a11y-scale="130"] .a11y-panel,
+html[data-a11y-scale="130"] .floating-corner-actions {
+  zoom: calc(1 / 1.3);
+}
+
+html[data-a11y-scale="150"] .a11y-panel,
+html[data-a11y-scale="150"] .floating-corner-actions {
+  zoom: calc(1 / 1.5);
+}
+
 html[data-a11y-readable="true"] body,
 html[data-a11y-readable="true"] h1,
 html[data-a11y-readable="true"] h2,
