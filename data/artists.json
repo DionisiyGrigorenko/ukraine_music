@@ -1,5 +1,17 @@
 [
   {
+    "id": "artist_1798453913004",
+    "name": "Бумбокс",
+    "genre": "Рок / Метал",
+    "city": "Київ",
+    "imageUrl": "images/artist_1798453911130.jpg",
+    "topTrack": "Бета-керотин/Поліна",
+    "bio": "Український музичний гурт із Києва, заснований у 2004 році, який поєднує фанк, хіп-хоп, рок, реґі та поп-елементи.",
+    "spotifyUrl": "",
+    "youtubeUrl": "https://youtube.com/@familyboombox?si=damJ4izRP5EJwmIe",
+    "instagramUrl": ""
+  },
+  {
     "id": "artist_1798453637343",
     "name": "Жадан і Собаки",
     "genre": "Рок / Метал",
